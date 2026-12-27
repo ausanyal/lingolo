@@ -46,6 +46,7 @@ interface ConversationWorldsProps {
   accent: AccentOption;
   voiceGender: VoiceGender;
   speechSpeed: SpeechSpeed;
+  onChangeSpeechSpeed?: (speed: SpeechSpeed) => void;
   learnerMode: LearnerMode;
   register: RegisterMode;
   showBridge: boolean;
@@ -60,6 +61,7 @@ export function ConversationWorlds({
   accent,
   voiceGender,
   speechSpeed,
+  onChangeSpeechSpeed,
   learnerMode,
   register,
   showBridge,
@@ -89,7 +91,35 @@ export function ConversationWorlds({
   >("idle");
   const [liveBanner, setLiveBanner] = useState<string>("");
   const [liveSeconds, setLiveSeconds] = useState(0);
+  const [voicePace, setVoicePace] = useState<SpeechSpeed>(speechSpeed);
   const MAX_LIVE_SECONDS = 180; // 3-minute credit-protection auto-hangup
+
+  useEffect(() => {
+    setVoicePace(speechSpeed);
+  }, [speechSpeed]);
+
+  function handlePaceChange(nextSpeed: SpeechSpeed) {
+    playTapSound();
+    setVoicePace(nextSpeed);
+    onChangeSpeechSpeed?.(nextSpeed);
+
+    if (liveStatus === "connected" && liveClientRef.current) {
+      const cue =
+        nextSpeed === "slow"
+          ? "[Coaching cue: Please speak MUCH MORE SLOWLY from now on — very slowly, word by word, with brief pauses between phrases so a beginner can understand every word.]"
+          : nextSpeed === "learner"
+          ? "[Coaching cue: Please speak slowly and clearly at a relaxed learner pace with short pauses between phrases.]"
+          : "[Coaching cue: You can speak at a warm, natural conversational native speed now.]";
+      liveClientRef.current.sendImmediateText(cue);
+      setLiveBanner(
+        nextSpeed === "slow"
+          ? "Switched to Slow pace — tutor will speak very slowly word by word."
+          : nextSpeed === "learner"
+          ? "Switched to Clear learner pace."
+          : "Switched to Natural native pace."
+      );
+    }
+  }
 
   useEffect(() => {
     if (liveStatus !== "connected") {
@@ -211,7 +241,7 @@ export function ConversationWorlds({
       const nextProgress = Math.max(missionProgress, data.missionProgress || 45);
       setMissionProgress(nextProgress);
 
-      void speakPhrase({ text: data.reply, accent, gender: voiceGender, speed: speechSpeed });
+      void speakPhrase({ text: data.reply, accent, gender: voiceGender, speed: voicePace });
 
       if (nextProgress >= 95 && !stampClaimed) {
         setStampClaimed(true);
@@ -273,6 +303,7 @@ export function ConversationWorlds({
           nativeLanguage: nativeLanguage.code,
           accentId: accent.id,
           voiceGender,
+          speechSpeed: voicePace,
           learnerMode,
           register,
           characterName: world.characterName,
@@ -406,28 +437,57 @@ export function ConversationWorlds({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={toggleGeminiLiveCall}
-              className={`btn-tactile inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold ${
-                liveStatus === "connected"
-                  ? "bg-rose-600 text-white"
-                  : "lingolo-muted"
-              }`}
-            >
-              {liveStatus === "connected" ? (
-                <>
-                  <PhoneOff className="h-4 w-4" /> End Call (
-                  {Math.floor(liveSeconds / 60)}:
-                  {String(liveSeconds % 60).padStart(2, "0")} / 3:00)
-                </>
-              ) : (
-                <>
-                  <PhoneCall className="h-4 w-4 text-emerald-600" />
-                  {geminiEnabled ? "Start Live Voice" : "Live Voice (API Key)"}
-                </>
-              )}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex rounded-2xl p-1 lingolo-muted text-[11px] font-bold"
+                role="group"
+                aria-label="Tutor speaking pace"
+              >
+                {(
+                  [
+                    { id: "slow", label: "Slow" },
+                    { id: "learner", label: "Clear" },
+                    { id: "native", label: "Native" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handlePaceChange(opt.id)}
+                    className={`rounded-xl px-2.5 py-1.5 transition ${
+                      voicePace === opt.id
+                        ? "lingolo-card shadow-xs text-[var(--brand)]"
+                        : "opacity-65 hover:opacity-100"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleGeminiLiveCall}
+                className={`btn-tactile inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold ${
+                  liveStatus === "connected"
+                    ? "bg-rose-600 text-white"
+                    : "lingolo-muted"
+                }`}
+              >
+                {liveStatus === "connected" ? (
+                  <>
+                    <PhoneOff className="h-4 w-4" /> End Call (
+                    {Math.floor(liveSeconds / 60)}:
+                    {String(liveSeconds % 60).padStart(2, "0")} / 3:00)
+                  </>
+                ) : (
+                  <>
+                    <PhoneCall className="h-4 w-4 text-emerald-600" />
+                    {geminiEnabled ? "Start Live Voice" : "Live Voice (API Key)"}
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Slim Mission Progress */}
@@ -491,7 +551,7 @@ export function ConversationWorlds({
                     {!isUser && (
                       <button
                         type="button"
-                        onClick={() => speakPhrase({ text: msg.text, accent, gender: voiceGender, speed: speechSpeed })}
+                        onClick={() => speakPhrase({ text: msg.text, accent, gender: voiceGender, speed: voicePace })}
                         aria-label="Play character voice"
                         className="shrink-0 rounded-full lingolo-card p-1.5 transition hover:scale-105"
                       >
@@ -579,7 +639,7 @@ export function ConversationWorlds({
                   key={h.text}
                   type="button"
                   onClick={() => {
-                    void speakPhrase({ text: h.text, accent, gender: voiceGender, speed: speechSpeed });
+                    void speakPhrase({ text: h.text, accent, gender: voiceGender, speed: voicePace });
                     void sendTurn(h.text);
                   }}
                   className="btn-tactile rounded-2xl lingolo-card px-3.5 py-2 text-left text-xs hover:border-[var(--brand)]"

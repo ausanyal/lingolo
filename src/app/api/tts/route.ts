@@ -61,7 +61,7 @@ async function synthesizeWithGoogleCloudTTS(params: {
 
   const ssmlGender = params.gender === "male" ? "MALE" : "FEMALE";
   const rate =
-    params.speed === "slow" ? 0.66 : params.speed === "native" ? 0.96 : 0.82;
+    params.speed === "slow" ? 0.62 : params.speed === "native" ? 0.95 : 0.76;
 
   const makeRequest = async (useNamedVoice: boolean) => {
     const voicePayload = useNamedVoice

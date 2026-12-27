@@ -239,7 +239,7 @@ async function speakWithBrowserFallback(
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = chosen?.lang || bcp47;
     if (chosen) utterance.voice = chosen;
-    utterance.rate = speed === "slow" ? 0.68 : speed === "native" ? 0.95 : 0.82;
+    utterance.rate = speed === "slow" ? 0.64 : speed === "native" ? 0.95 : 0.76;
     utterance.pitch = 1.0;
 
     utterance.onend = () => resolve();

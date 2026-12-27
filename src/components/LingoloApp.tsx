@@ -721,6 +721,9 @@ export function LingoloApp() {
                   accent={activeAccent}
                   voiceGender={activeProfile.voiceGender}
                   speechSpeed={activeProfile.speechSpeed}
+                  onChangeSpeechSpeed={(s) =>
+                    updateActiveProfile((p) => ({ ...p, speechSpeed: s }))
+                  }
                   learnerMode={activeProfile.mode}
                   register={activeProfile.register}
                   showBridge={activeProfile.showPhoneticBridge}
@@ -955,6 +958,9 @@ export function LingoloApp() {
               accent={activeAccent}
               voiceGender={activeProfile.voiceGender}
               speechSpeed={activeProfile.speechSpeed}
+              onChangeSpeechSpeed={(s) =>
+                updateActiveProfile((p) => ({ ...p, speechSpeed: s }))
+              }
               learnerMode={activeProfile.mode}
               register={activeProfile.register}
               showBridge={activeProfile.showPhoneticBridge}
