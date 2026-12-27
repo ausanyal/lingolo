@@ -88,6 +88,30 @@ export function ConversationWorlds({
     "idle" | "connecting" | "connected" | "error"
   >("idle");
   const [liveBanner, setLiveBanner] = useState<string>("");
+  const [liveSeconds, setLiveSeconds] = useState(0);
+  const MAX_LIVE_SECONDS = 180; // 3-minute credit-protection auto-hangup
+
+  useEffect(() => {
+    if (liveStatus !== "connected") {
+      setLiveSeconds(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setLiveSeconds((prev) => {
+        if (prev + 1 >= MAX_LIVE_SECONDS) {
+          liveClientRef.current?.disconnect();
+          liveClientRef.current = null;
+          setLiveStatus("idle");
+          setLiveBanner(
+            "Live voice paused automatically at 3:00 to protect your credits. Tap Start Live Voice anytime to continue!"
+          );
+          return 0;
+        }
+        return prev + 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [liveStatus]);
 
   useEffect(() => {
     if (chatScrollRef.current) {
@@ -393,7 +417,9 @@ export function ConversationWorlds({
             >
               {liveStatus === "connected" ? (
                 <>
-                  <PhoneOff className="h-4 w-4" /> End Live Call
+                  <PhoneOff className="h-4 w-4" /> End Call (
+                  {Math.floor(liveSeconds / 60)}:
+                  {String(liveSeconds % 60).padStart(2, "0")} / 3:00)
                 </>
               ) : (
                 <>

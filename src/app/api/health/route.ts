@@ -35,19 +35,19 @@ async function checkCloudTtsAvailable(): Promise<boolean> {
 
 export async function GET() {
   const geminiEnabled = Boolean(getGeminiApiKey());
-  const cloudTtsEnabled = geminiEnabled ? true : await checkCloudTtsAvailable();
+  const cloudTtsEnabled = await checkCloudTtsAvailable();
   return NextResponse.json({
     ok: true,
     geminiEnabled,
-    studioVoiceEnabled: geminiEnabled || cloudTtsEnabled,
-    ttsEngine: geminiEnabled
-      ? "gemini-3.8-flash-tts"
-      : cloudTtsEnabled
+    studioVoiceEnabled: cloudTtsEnabled || geminiEnabled,
+    ttsEngine: cloudTtsEnabled
       ? "google-cloud-chirp3-hd"
+      : geminiEnabled
+      ? "gemini-3.8-flash-tts"
       : "browser-ranked",
     models: {
       tutor: "gemini-helium",
-      tts: "gemini-3.8-flash-tts",
+      tts: cloudTtsEnabled ? "google-cloud-chirp3-hd" : "gemini-3.8-flash-tts",
       liveVoice: "gemini-live-1",
     },
   });

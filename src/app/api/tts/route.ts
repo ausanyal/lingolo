@@ -151,7 +151,32 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // TIER 1: Gemini 3.8 Flash TTS (flagship expressive studio human voices)
+    // TIER 1 (Cost-Saver): Google Cloud Text-to-Speech Chirp 3 HD (1M free chars/month on Cloud Run!)
+    try {
+      const cloudAudio = await synthesizeWithGoogleCloudTTS({
+        text,
+        cloudLang,
+        cloudVoice,
+        gender,
+        speed,
+      });
+      if (cloudAudio) {
+        saveCache(cacheKey, { ...cloudAudio, engine: "cloud-tts" });
+        return NextResponse.json({
+          fallback: false,
+          audioBase64: cloudAudio.data,
+          mimeType: cloudAudio.mimeType,
+          engine: "cloud-tts",
+        });
+      }
+    } catch (err) {
+      console.warn(
+        "[Lingolo Cloud TTS fallback]",
+        err instanceof Error ? err.message : err
+      );
+    }
+
+    // TIER 2: Gemini 3.8 Flash TTS (used when Cloud TTS is unavailable, e.g. local dev with GEMINI_API_KEY)
     if (getGeminiApiKey()) {
       try {
         const paceHint =
@@ -210,31 +235,6 @@ export async function POST(req: NextRequest) {
           err instanceof Error ? err.message : err
         );
       }
-    }
-
-    // TIER 2: Google Cloud Text-to-Speech (Chirp 3 HD / Neural2 / Wavenet via Cloud Run ADC)
-    try {
-      const cloudAudio = await synthesizeWithGoogleCloudTTS({
-        text,
-        cloudLang,
-        cloudVoice,
-        gender,
-        speed,
-      });
-      if (cloudAudio) {
-        saveCache(cacheKey, { ...cloudAudio, engine: "cloud-tts" });
-        return NextResponse.json({
-          fallback: false,
-          audioBase64: cloudAudio.data,
-          mimeType: cloudAudio.mimeType,
-          engine: "cloud-tts",
-        });
-      }
-    } catch (err) {
-      console.warn(
-        "[Lingolo Cloud TTS fallback]",
-        err instanceof Error ? err.message : err
-      );
     }
 
     // TIER 3: Smart Ranked Browser Voice fallback
