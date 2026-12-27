@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getGeminiApiKey } from "@/lib/gemini";
 
+export const dynamic = "force-dynamic";
+
 async function checkCloudTtsAvailable(): Promise<boolean> {
   try {
     const controller = new AbortController();
