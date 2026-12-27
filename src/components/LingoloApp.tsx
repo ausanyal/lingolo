@@ -951,38 +951,31 @@ export function LingoloApp() {
         )}
 
         {activeStep?.kind === "voice-world" && (
-          <div className="space-y-5">
-            <ConversationWorlds
-              language={targetMeta}
-              nativeLanguage={nativeMeta}
-              accent={activeAccent}
-              voiceGender={activeProfile.voiceGender}
-              speechSpeed={activeProfile.speechSpeed}
-              onChangeSpeechSpeed={(s) =>
-                updateActiveProfile((p) => ({ ...p, speechSpeed: s }))
-              }
-              learnerMode={activeProfile.mode}
-              register={activeProfile.register}
-              showBridge={activeProfile.showPhoneticBridge}
-              geminiEnabled={geminiEnabled}
-              initialWorldIndex={activeStep.worldIndex ?? 0}
-              onMissionComplete={handleWorldComplete}
-            />
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  playTapSound();
-                  markPathStepComplete(activeStep.id);
-                  setActiveStep(null);
-                }}
-                className="btn-tactile inline-flex items-center gap-2 rounded-2xl lingolo-muted px-5 py-2.5 text-xs font-bold"
-              >
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                Finish Voice Step & Continue Path
-              </button>
-            </div>
-          </div>
+          <ConversationWorlds
+            language={targetMeta}
+            nativeLanguage={nativeMeta}
+            accent={activeAccent}
+            voiceGender={activeProfile.voiceGender}
+            speechSpeed={activeProfile.speechSpeed}
+            onChangeSpeechSpeed={(s) =>
+              updateActiveProfile((p) => ({ ...p, speechSpeed: s }))
+            }
+            learnerMode={activeProfile.mode}
+            register={activeProfile.register}
+            showBridge={activeProfile.showPhoneticBridge}
+            geminiEnabled={geminiEnabled}
+            initialWorldIndex={activeStep.worldIndex ?? 0}
+            lockedWorld
+            onMissionComplete={handleWorldComplete}
+            onStepComplete={() => {
+              markPathStepComplete(activeStep.id);
+              setActiveStep(null);
+            }}
+            onSkipStep={() => {
+              markPathStepComplete(activeStep.id);
+              setActiveStep(null);
+            }}
+          />
         )}
 
         {activeStep?.kind === "story" && (
