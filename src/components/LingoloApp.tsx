@@ -17,6 +17,7 @@ import {
   Moon,
   Layers,
   CheckCircle2,
+  Languages,
 } from "lucide-react";
 import {
   ConversationWorld,
@@ -43,11 +44,12 @@ import { ScriptStudio } from "./ScriptStudio";
 import { ConversationWorlds } from "./ConversationWorlds";
 import { SnapAndLearn } from "./SnapAndLearn";
 import { FSRSStoryReview } from "./FSRSStoryReview";
+import { SayAnything } from "./SayAnything";
 import { LanguageMatrixModal } from "./LanguageMatrixModal";
 import { ParentPulseModal } from "./ParentPulseModal";
 
-type PrimaryTab = "path" | "lab";
-type LabTool = "worlds" | "script" | "stories" | "snap";
+type PrimaryTab = "path" | "translate" | "lab";
+type LabTool = "worlds" | "translate" | "script" | "stories" | "snap";
 
 export function LingoloApp() {
   const [profiles, setProfiles] = useState<LearnerProfile[]>([]);
@@ -370,6 +372,7 @@ export function LingoloApp() {
 
   const labTools: Array<{ id: LabTool; label: string; icon: React.ReactNode }> = [
     { id: "worlds", label: "Voice Worlds", icon: <Mic className="h-4 w-4" /> },
+    { id: "translate", label: "Say Anything", icon: <Languages className="h-4 w-4" /> },
     { id: "script", label: "Script Studio", icon: <PenTool className="h-4 w-4" /> },
     { id: "stories", label: "FSRS Stories", icon: <Brain className="h-4 w-4" /> },
     { id: "snap", label: "Snap & Learn", icon: <Camera className="h-4 w-4" /> },
@@ -544,6 +547,33 @@ export function LingoloApp() {
               type="button"
               onClick={() => {
                 playTapSound();
+                setPrimaryTab("translate");
+              }}
+              className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-3 text-sm font-bold transition ${
+                primaryTab === "translate"
+                  ? "bg-[var(--brand)] text-white"
+                  : "opacity-80 hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/5"
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <Languages className="h-5 w-5" />
+                Say Anything
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  primaryTab === "translate"
+                    ? "bg-white/25 text-white"
+                    : "lingolo-muted"
+                }`}
+              >
+                Ask
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playTapSound();
                 setPrimaryTab("lab");
               }}
               className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-3 text-sm font-bold transition ${
@@ -711,7 +741,58 @@ export function LingoloApp() {
             />
           )}
 
-          {/* ===== PRIMARY VIEW 2: FREE PRACTICE LAB ===== */}
+          {/* ===== PRIMARY VIEW 2: SAY ANYTHING (INTERACTIVE PHRASE CONVERTER) ===== */}
+          {primaryTab === "translate" && (
+            <SayAnything
+              language={targetMeta}
+              nativeLanguage={nativeMeta}
+              accent={activeAccent}
+              voiceGender={activeProfile.voiceGender}
+              speechSpeed={activeProfile.speechSpeed}
+              onChangeVoiceGender={(g) =>
+                updateActiveProfile((p) => ({ ...p, voiceGender: g }))
+              }
+              onChangeSpeechSpeed={(s) =>
+                updateActiveProfile((p) => ({ ...p, speechSpeed: s }))
+              }
+              learnerMode={activeProfile.mode}
+              register={activeProfile.register}
+              onChangeRegister={(r) =>
+                updateActiveProfile((p) => ({ ...p, register: r }))
+              }
+              showBridge={activeProfile.showPhoneticBridge}
+              onPhrasePracticed={(sourceText, translatedText, score) =>
+                updateActiveProfile((p) => ({
+                  ...p,
+                  fluencyMetrics: {
+                    ...p.fluencyMetrics,
+                    speaking: Math.min(
+                      100,
+                      p.fluencyMetrics.speaking + (score ? 3 : 1)
+                    ),
+                    activeRecall: Math.min(
+                      100,
+                      p.fluencyMetrics.activeRecall + 1
+                    ),
+                  },
+                  practiceLogs: [
+                    {
+                      id: `say-${Date.now()}`,
+                      timestamp: Date.now(),
+                      language: p.targetLanguage,
+                      type: "lesson" as const,
+                      summary: `Converted "${sourceText}" → ${translatedText}`,
+                      spokenPhrase: translatedText,
+                      score,
+                    },
+                    ...p.practiceLogs,
+                  ].slice(0, 25),
+                }))
+              }
+            />
+          )}
+
+          {/* ===== PRIMARY VIEW 3: FREE PRACTICE LAB ===== */}
           {primaryTab === "lab" && (
             <div className="space-y-5 animate-panel-in">
               <div className="lingolo-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4">
@@ -763,6 +844,28 @@ export function LingoloApp() {
                   showBridge={activeProfile.showPhoneticBridge}
                   geminiEnabled={geminiEnabled}
                   onMissionComplete={handleWorldComplete}
+                />
+              )}
+
+              {labTool === "translate" && (
+                <SayAnything
+                  language={targetMeta}
+                  nativeLanguage={nativeMeta}
+                  accent={activeAccent}
+                  voiceGender={activeProfile.voiceGender}
+                  speechSpeed={activeProfile.speechSpeed}
+                  onChangeVoiceGender={(g) =>
+                    updateActiveProfile((p) => ({ ...p, voiceGender: g }))
+                  }
+                  onChangeSpeechSpeed={(s) =>
+                    updateActiveProfile((p) => ({ ...p, speechSpeed: s }))
+                  }
+                  learnerMode={activeProfile.mode}
+                  register={activeProfile.register}
+                  onChangeRegister={(r) =>
+                    updateActiveProfile((p) => ({ ...p, register: r }))
+                  }
+                  showBridge={activeProfile.showPhoneticBridge}
                 />
               )}
 
@@ -877,6 +980,26 @@ export function LingoloApp() {
             <Compass className="h-5 w-5" />
           </span>
           <span className="mt-0.5">Study Path</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            playTapSound();
+            setPrimaryTab("translate");
+          }}
+          className={`flex flex-col items-center rounded-2xl px-3 py-1.5 text-[11px] font-bold transition ${
+            primaryTab === "translate" ? "text-[var(--brand)]" : "opacity-60"
+          }`}
+        >
+          <span
+            className={`rounded-full px-3.5 py-1 ${
+              primaryTab === "translate" ? "bg-[var(--brand-soft)]" : ""
+            }`}
+          >
+            <Languages className="h-5 w-5" />
+          </span>
+          <span className="mt-0.5">Say Any</span>
         </button>
 
         <button

@@ -9,12 +9,19 @@ import { CURRICULUM_BY_LANGUAGE } from "@/data/curriculum";
 import { LanguageCode, LearnerMode, RegisterMode } from "@/types/lingolo";
 
 interface TutorRequest {
-  action: "conversation_turn" | "pronunciation_coach" | "micro_story" | "snap_and_learn";
+  action:
+    | "conversation_turn"
+    | "pronunciation_coach"
+    | "micro_story"
+    | "snap_and_learn"
+    | "translate_phrase";
   targetLanguage: LanguageCode;
   nativeLanguage: LanguageCode;
   learnerMode: LearnerMode;
   register: RegisterMode;
   accentLabel?: string;
+  // translate_phrase
+  inputText?: string;
   // conversation_turn
   worldTitle?: string;
   characterName?: string;
@@ -362,6 +369,161 @@ export async function POST(req: NextRequest) {
       sentenceMeaning: variant.sentenceGloss,
       pronunciationTip: match.pronunciationTip,
       funFact: match.culturalNote,
+    });
+  }
+
+  // 5) SAY ANYTHING (Interactive Translator + Everyday/Formal Coach + Word Breakdown)
+  if (body.action === "translate_phrase") {
+    const inputText = (body.inputText || "").trim();
+    if (!inputText) {
+      return NextResponse.json({ error: "Missing inputText" }, { status: 400 });
+    }
+
+    if (hasKey) {
+      try {
+        const prompt = [
+          `You are a world-class ${targetMeta.name} (${body.accentLabel || targetMeta.accents[0].label}) language coach teaching a ${body.learnerMode === "kid" ? "child explorer" : "adult learner"} whose native language is ${nativeMeta.name}.`,
+          `Convert this word or sentence into natural, authentic ${targetMeta.name}: "${inputText}"`,
+          `Provide BOTH natural Everyday Spoken (casual/friends/family) AND Polite Formal (elders/shops/respectful) versions in ${targetMeta.name}.`,
+          `Break down the ${body.register} version into word-by-word (or short phrase-by-phrase) learning chips (max 8 items) with easy phonetic romanization and literal meaning in ${nativeMeta.name}.`,
+          `Also provide a short, friendly pronunciationTip (mouth/syllable/tone guidance), a 1-sentence culturalNote explaining when to use everyday vs polite, and a natural followUpExample (a short phrase someone might say back or you might say next).`,
+          `Return strictly valid JSON matching the schema.`,
+        ].join("\n\n");
+
+        const resp = await createGeminiInteraction({
+          model: "gemini-helium",
+          input: prompt,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                everyday: {
+                  type: "object",
+                  properties: {
+                    text: { type: "string" },
+                    romanization: { type: "string" },
+                  },
+                  required: ["text", "romanization"],
+                },
+                formal: {
+                  type: "object",
+                  properties: {
+                    text: { type: "string" },
+                    romanization: { type: "string" },
+                  },
+                  required: ["text", "romanization"],
+                },
+                words: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      word: { type: "string" },
+                      romanization: { type: "string" },
+                      meaning: { type: "string" },
+                    },
+                    required: ["word", "romanization", "meaning"],
+                  },
+                },
+                pronunciationTip: { type: "string" },
+                culturalNote: { type: "string" },
+                followUpExample: {
+                  type: "object",
+                  properties: {
+                    text: { type: "string" },
+                    romanization: { type: "string" },
+                    meaning: { type: "string" },
+                  },
+                  required: ["text", "romanization", "meaning"],
+                },
+              },
+              required: [
+                "everyday",
+                "formal",
+                "words",
+                "pronunciationTip",
+                "culturalNote",
+                "followUpExample",
+              ],
+            },
+          },
+        });
+
+        const parsed = JSON.parse(extractOutputText(resp));
+        return NextResponse.json({
+          aiPowered: true,
+          sourceText: inputText,
+          ...parsed,
+        });
+      } catch (err) {
+        console.warn("[Say Anything fallback]", err);
+      }
+    }
+
+    // Smart local curriculum matcher fallback (works offline / zero credits!)
+    const items = CURRICULUM_BY_LANGUAGE[targetMeta.code];
+    const queryLower = inputText.toLowerCase();
+    const queryWords = queryLower
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 2);
+
+    let bestItem = items[0];
+    let bestScore = -1;
+    for (const item of items) {
+      const hay = `${item.englishMeaning} ${item.everyday.sentenceGloss} ${item.formal.sentenceGloss} ${item.conceptId}`.toLowerCase();
+      let score = 0;
+      if (hay.includes(queryLower)) score += 10;
+      for (const qw of queryWords) {
+        if (hay.includes(qw)) score += 3;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestItem = item;
+      }
+    }
+
+    const activeVariant = bestItem[body.register];
+    const splitWords = activeVariant.sentence.split(/\s+/).slice(0, 8);
+    const splitRoman = activeVariant.sentenceRomanization.split(/\s+/);
+    const words = splitWords.map((w, idx) => ({
+      word: w,
+      romanization: splitRoman[idx] || "",
+      meaning:
+        idx === 0
+          ? bestItem.englishMeaning
+          : `Part of "${activeVariant.sentenceGloss}"`,
+    }));
+
+    const followUp =
+      items.find((i) => i.conceptId === "thank_you") ?? items[1] ?? items[0];
+
+    return NextResponse.json({
+      aiPowered: false,
+      exactMatch: bestScore > 0,
+      sourceText: inputText,
+      matchedMeaning: bestItem.englishMeaning,
+      everyday: {
+        text: bestItem.everyday.sentence,
+        romanization: bestItem.everyday.sentenceRomanization,
+      },
+      formal: {
+        text: bestItem.formal.sentence,
+        romanization: bestItem.formal.sentenceRomanization,
+      },
+      words,
+      pronunciationTip: bestItem.pronunciationTip,
+      culturalNote:
+        bestScore > 0
+          ? bestItem.culturalNote
+          : `Offline phrase match ("${bestItem.englishMeaning}"). Add Gemini API credits to translate any custom sentence live!`,
+      followUpExample: {
+        text: followUp[body.register].text,
+        romanization: followUp[body.register].romanization,
+        meaning: followUp.englishMeaning,
+      },
     });
   }
 
