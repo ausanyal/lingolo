@@ -5,7 +5,7 @@ import {
   mintLiveAuthToken,
 } from "@/lib/gemini";
 import { LANGUAGE_MAP } from "@/data/languages";
-import { LanguageCode, LearnerMode, RegisterMode } from "@/types/lingolo";
+import { LanguageCode, LearnerMode, RegisterMode, VoiceGender } from "@/types/lingolo";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
       targetLanguage: LanguageCode;
       nativeLanguage: LanguageCode;
       accentId?: string;
+      voiceGender?: VoiceGender;
       learnerMode: LearnerMode;
       register: RegisterMode;
       characterName: string;
@@ -51,7 +52,10 @@ export async function POST(req: NextRequest) {
           thinking_level: "minimal",
           speech_config: [
             {
-              voice: accent.voiceName || "Fola",
+              voice:
+                body.voiceGender === "male"
+                  ? accent.maleVoice.gemini
+                  : accent.femaleVoice.gemini,
               language: accent.bcp47,
             },
           ],

@@ -1,7 +1,139 @@
-import { AccentOption } from "@/types/lingolo";
+import { AccentOption, VoiceGender } from "@/types/lingolo";
 
 const clientAudioCache = new Map<string, string>(); // key -> objectURL
 let activeAudio: HTMLAudioElement | null = null;
+
+// Known robotic/novelty voices to heavily penalize when browser fallback is used
+const ROBOTIC_VOICE_PATTERNS = [
+  "compact",
+  "albert",
+  "bad news",
+  "bahh",
+  "bells",
+  "boing",
+  "bubbles",
+  "cellos",
+  "fred",
+  "good news",
+  "jester",
+  "junior",
+  "kathy",
+  "organ",
+  "ralph",
+  "superstar",
+  "trinoids",
+  "whisper",
+  "wobble",
+  "zarvox",
+  "espeak",
+];
+
+// High-quality neural/natural browser voice indicators
+const NATURAL_VOICE_PATTERNS = [
+  "premium",
+  "enhanced",
+  "natural",
+  "neural",
+  "google",
+  "siri",
+  "online",
+  "wavenet",
+  "chirp",
+];
+
+const FEMALE_NAME_HINTS = [
+  "female",
+  "woman",
+  "samantha",
+  "allison",
+  "ava",
+  "zoe",
+  "nicky",
+  "victoria",
+  "karen",
+  "moira",
+  "serena",
+  "kate",
+  "marisol",
+  "monica",
+  "mónica",
+  "paulina",
+  "angelica",
+  "jimena",
+  "isabela",
+  "amelie",
+  "amélie",
+  "audrey",
+  "aurelie",
+  "thomas", // handled below
+  "anna",
+  "petra",
+  "helena",
+  "tingting",
+  "meijia",
+  "sinji",
+  "lekha",
+  "vani",
+  "swara",
+  "sapna",
+  "shruti",
+  "sobhana",
+  "dhwani",
+  "aarohi",
+  "tanishaa",
+  "neerja",
+  "heera",
+  "kalpana",
+  "veena",
+  "sangeeta",
+  "xiaoxiao",
+  "elvira",
+  "dalia",
+  "denise",
+  "katja",
+  "sonia",
+];
+
+const MALE_NAME_HINTS = [
+  "male",
+  "man",
+  "alex",
+  "daniel",
+  "oliver",
+  "arthur",
+  "evan",
+  "nathan",
+  "tom",
+  "aaron",
+  "jorge",
+  "diego",
+  "juan",
+  "carlos",
+  "alvaro",
+  "thomas",
+  "nicolas",
+  "henri",
+  "jean",
+  "markus",
+  "martin",
+  "yannick",
+  "conrad",
+  "rishi",
+  "neel",
+  "prabhat",
+  "madhur",
+  "gagan",
+  "mohan",
+  "manohar",
+  "midhun",
+  "niranjan",
+  "bashkar",
+  "yunxi",
+  "kangkang",
+  "ryan",
+  "andrew",
+  "guy",
+];
 
 export function stopSpeaking(): void {
   if (activeAudio) {
@@ -14,33 +146,102 @@ export function stopSpeaking(): void {
   }
 }
 
-function speakWithBrowserFallback(
-  text: string,
-  bcp47: string,
-  slow: boolean
-): Promise<void> {
+function loadBrowserVoices(): Promise<SpeechSynthesisVoice[]> {
   return new Promise((resolve) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      resolve();
+      resolve([]);
       return;
     }
+    const existing = window.speechSynthesis.getVoices();
+    if (existing.length > 0) {
+      resolve(existing);
+      return;
+    }
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve(window.speechSynthesis.getVoices());
+    };
+    window.speechSynthesis.addEventListener("voiceschanged", finish, {
+      once: true,
+    });
+    setTimeout(finish, 400);
+  });
+}
+
+function pickBestBrowserVoice(
+  voices: SpeechSynthesisVoice[],
+  bcp47: string,
+  gender: VoiceGender
+): SpeechSynthesisVoice | null {
+  if (voices.length === 0) return null;
+  const targetLower = bcp47.toLowerCase();
+  const langPrefix = targetLower.split("-")[0];
+
+  const candidates = voices.filter((v) =>
+    v.lang.toLowerCase().startsWith(langPrefix)
+  );
+  if (candidates.length === 0) return null;
+
+  let best: SpeechSynthesisVoice | null = null;
+  let bestScore = -9999;
+
+  for (const voice of candidates) {
+    const name = voice.name.toLowerCase();
+    const lang = voice.lang.toLowerCase();
+    let score = 0;
+
+    if (lang === targetLower) score += 35;
+    if (!voice.localService) score += 45; // Cloud neural browser voices (e.g. Chrome Google voices)
+
+    for (const good of NATURAL_VOICE_PATTERNS) {
+      if (name.includes(good)) score += 65;
+    }
+    for (const bad of ROBOTIC_VOICE_PATTERNS) {
+      if (name.includes(bad)) score -= 120;
+    }
+
+    const isMaleHint = MALE_NAME_HINTS.some((h) => name.includes(h));
+    const isFemaleHint =
+      FEMALE_NAME_HINTS.some((h) => h !== "thomas" && name.includes(h)) &&
+      !isMaleHint;
+
+    if (gender === "male") {
+      if (isMaleHint) score += 55;
+      else if (isFemaleHint) score -= 25;
+    } else {
+      if (isFemaleHint) score += 55;
+      else if (isMaleHint) score -= 25;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = voice;
+    }
+  }
+
+  return best;
+}
+
+async function speakWithBrowserFallback(
+  text: string,
+  bcp47: string,
+  gender: VoiceGender,
+  slow: boolean
+): Promise<void> {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const voices = await loadBrowserVoices();
+  const chosen = pickBestBrowserVoice(voices, bcp47, gender);
+
+  return new Promise((resolve) => {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = bcp47;
-    utterance.rate = slow ? 0.72 : 0.96;
-    utterance.pitch = 1.02;
-
-    const voices = window.speechSynthesis.getVoices();
-    const exact = voices.find(
-      (v) => v.lang.toLowerCase() === bcp47.toLowerCase()
-    );
-    const prefix = bcp47.split("-")[0].toLowerCase();
-    const partial = voices.find((v) =>
-      v.lang.toLowerCase().startsWith(prefix)
-    );
-    if (exact || partial) {
-      utterance.voice = exact || partial || null;
-    }
+    utterance.lang = chosen?.lang || bcp47;
+    if (chosen) utterance.voice = chosen;
+    utterance.rate = slow ? 0.76 : 0.94;
+    // Keep pitch natural (1.0) when a gender-matched voice is found; gentle subtle shift only if single voice exists
+    utterance.pitch = 1.0;
 
     utterance.onend = () => resolve();
     utterance.onerror = () => resolve();
@@ -59,24 +260,33 @@ function base64ToObjectUrl(base64: string, mimeType: string): string {
 }
 
 /**
- * Speaks a phrase in the learner's selected regional accent.
- * Uses Gemini 3.8 Flash-Lite TTS (/api/tts) when configured, with
- * instant client caching and seamless browser Web Speech fallback.
+ * Speaks a phrase in the learner's chosen regional accent & gender (Female / Male).
+ * Tier 1: Gemini 3.8 Flash TTS (when GEMINI_API_KEY is set)
+ * Tier 2: Google Cloud Chirp 3 HD / Neural2 TTS (automatic on Cloud Run!)
+ * Tier 3: Smart-ranked natural browser voice (filters out robotic voices)
  */
 export async function speakPhrase(options: {
   text: string;
   accent: AccentOption;
+  gender?: VoiceGender;
   slow?: boolean;
   preferAi?: boolean;
-}): Promise<"gemini" | "browser"> {
-  const { text, accent, slow = false, preferAi = true } = options;
+}): Promise<"gemini" | "cloud-tts" | "browser"> {
+  const {
+    text,
+    accent,
+    gender = "female",
+    slow = false,
+    preferAi = true,
+  } = options;
   stopSpeaking();
 
-  const cacheKey = `${accent.id}|${slow ? "slow" : "normal"}|${text}`;
+  const voiceSpec = gender === "male" ? accent.maleVoice : accent.femaleVoice;
+  const cacheKey = `${accent.id}|${gender}|${slow ? "slow" : "normal"}|${text}`;
   const cachedUrl = clientAudioCache.get(cacheKey);
   if (cachedUrl) {
     await playObjectUrl(cachedUrl);
-    return "gemini";
+    return "cloud-tts";
   }
 
   if (preferAi) {
@@ -87,7 +297,10 @@ export async function speakPhrase(options: {
         body: JSON.stringify({
           text,
           style: accent.ttsStyle,
-          voice: accent.voiceName,
+          geminiVoice: voiceSpec.gemini,
+          cloudVoice: voiceSpec.cloudTts,
+          cloudLang: voiceSpec.cloudLang,
+          gender,
           slow,
         }),
       });
@@ -96,23 +309,24 @@ export async function speakPhrase(options: {
           fallback?: boolean;
           audioBase64?: string;
           mimeType?: string;
+          engine?: "gemini" | "cloud-tts";
         };
         if (!data.fallback && data.audioBase64) {
           const url = base64ToObjectUrl(
             data.audioBase64,
-            data.mimeType || "audio/wav"
+            data.mimeType || "audio/mpeg"
           );
           clientAudioCache.set(cacheKey, url);
           await playObjectUrl(url);
-          return "gemini";
+          return data.engine || "cloud-tts";
         }
       }
     } catch {
-      // Fall through silently to browser speech
+      // Fall through cleanly to ranked browser voice
     }
   }
 
-  await speakWithBrowserFallback(text, accent.bcp47, slow);
+  await speakWithBrowserFallback(text, accent.bcp47, gender, slow);
   return "browser";
 }
 

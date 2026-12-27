@@ -18,6 +18,7 @@ import {
   LanguageMeta,
   LearnerMode,
   RegisterMode,
+  VoiceGender,
 } from "@/types/lingolo";
 import { CONVERSATION_WORLDS } from "@/data/curriculum/worlds";
 import {
@@ -42,6 +43,7 @@ interface ConversationWorldsProps {
   language: LanguageMeta;
   nativeLanguage: LanguageMeta;
   accent: AccentOption;
+  voiceGender: VoiceGender;
   learnerMode: LearnerMode;
   register: RegisterMode;
   showBridge: boolean;
@@ -53,6 +55,7 @@ export function ConversationWorlds({
   language,
   nativeLanguage,
   accent,
+  voiceGender,
   learnerMode,
   register,
   showBridge,
@@ -179,7 +182,7 @@ export function ConversationWorlds({
       const nextProgress = Math.max(missionProgress, data.missionProgress || 45);
       setMissionProgress(nextProgress);
 
-      void speakPhrase({ text: data.reply, accent });
+      void speakPhrase({ text: data.reply, accent, gender: voiceGender });
 
       if (nextProgress >= 95 && !stampClaimed) {
         setStampClaimed(true);
@@ -240,6 +243,7 @@ export function ConversationWorlds({
           targetLanguage: language.code,
           nativeLanguage: nativeLanguage.code,
           accentId: accent.id,
+          voiceGender,
           learnerMode,
           register,
           characterName: world.characterName,
@@ -456,7 +460,7 @@ export function ConversationWorlds({
                     {!isUser && (
                       <button
                         type="button"
-                        onClick={() => speakPhrase({ text: msg.text, accent })}
+                        onClick={() => speakPhrase({ text: msg.text, accent, gender: voiceGender })}
                         aria-label="Play character voice"
                         className="shrink-0 rounded-full lingolo-card p-1.5 transition hover:scale-105"
                       >
@@ -544,7 +548,7 @@ export function ConversationWorlds({
                   key={h.text}
                   type="button"
                   onClick={() => {
-                    void speakPhrase({ text: h.text, accent });
+                    void speakPhrase({ text: h.text, accent, gender: voiceGender });
                     void sendTurn(h.text);
                   }}
                   className="btn-tactile rounded-2xl lingolo-card px-3.5 py-2 text-left text-xs hover:border-[var(--brand)]"

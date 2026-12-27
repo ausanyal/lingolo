@@ -21,6 +21,7 @@ import {
   LessonUnit,
   RegisterMode,
   VocabItem,
+  VoiceGender,
 } from "@/types/lingolo";
 import {
   isSpeechRecognitionSupported,
@@ -43,6 +44,8 @@ interface LessonPlayerProps {
   language: LanguageMeta;
   nativeLanguage: LanguageMeta;
   accent: AccentOption;
+  voiceGender: VoiceGender;
+  onChangeVoiceGender: (g: VoiceGender) => void;
   register: RegisterMode;
   onToggleRegister: (r: RegisterMode) => void;
   learnerMode: LearnerMode;
@@ -60,6 +63,8 @@ export function LessonPlayer({
   language,
   nativeLanguage,
   accent,
+  voiceGender,
+  onChangeVoiceGender,
   register,
   onToggleRegister,
   learnerMode,
@@ -122,10 +127,10 @@ export function LessonPlayer({
   const stageIndex = ["discover", "listen", "speak", "build", "celebrate"].indexOf(stage);
   const progressPct = Math.round(((stageIndex + 1) / 5) * 100);
 
-  async function playAudio(text: string, slow = false) {
+  async function playAudio(text: string, slow = false, genderOverride?: VoiceGender) {
     setIsSpeakingAudio(true);
     try {
-      await speakPhrase({ text, accent, slow });
+      await speakPhrase({ text, accent, gender: genderOverride ?? voiceGender, slow });
     } finally {
       setIsSpeakingAudio(false);
     }
@@ -320,35 +325,57 @@ export function LessonPlayer({
           </span>
         </div>
 
-        <div className="inline-flex rounded-full p-0.5 lingolo-muted text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => {
-              playTapSound();
-              onToggleRegister("everyday");
-            }}
-            className={`rounded-full px-3 py-1 transition ${
-              register === "everyday"
-                ? "lingolo-card shadow-xs"
-                : "opacity-65 hover:opacity-100"
-            }`}
-          >
-            Everyday
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              playTapSound();
-              onToggleRegister("formal");
-            }}
-            className={`rounded-full px-3 py-1 transition ${
-              register === "formal"
-                ? "lingolo-card shadow-xs"
-                : "opacity-65 hover:opacity-100"
-            }`}
-          >
-            Formal
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full p-0.5 lingolo-muted text-xs font-bold">
+            {(["female", "male"] as VoiceGender[]).map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => {
+                  playTapSound();
+                  onChangeVoiceGender(g);
+                  void playAudio(activeVariant.text, false, g);
+                }}
+                className={`rounded-full px-3 py-1 transition ${
+                  voiceGender === g
+                    ? "lingolo-card shadow-xs"
+                    : "opacity-65 hover:opacity-100"
+                }`}
+              >
+                {g === "female" ? "Female" : "Male"}
+              </button>
+            ))}
+          </div>
+          <div className="inline-flex rounded-full p-0.5 lingolo-muted text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                playTapSound();
+                onToggleRegister("everyday");
+              }}
+              className={`rounded-full px-3 py-1 transition ${
+                register === "everyday"
+                  ? "lingolo-card shadow-xs"
+                  : "opacity-65 hover:opacity-100"
+              }`}
+            >
+              Everyday
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playTapSound();
+                onToggleRegister("formal");
+              }}
+              className={`rounded-full px-3 py-1 transition ${
+                register === "formal"
+                  ? "lingolo-card shadow-xs"
+                  : "opacity-65 hover:opacity-100"
+              }`}
+            >
+              Formal
+            </button>
+          </div>
         </div>
       </div>
 

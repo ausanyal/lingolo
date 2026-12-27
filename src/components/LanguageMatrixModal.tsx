@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Volume2, Sparkles } from "lucide-react";
-import { LanguageCode } from "@/types/lingolo";
+import { LanguageCode, VoiceGender } from "@/types/lingolo";
 import { LANGUAGES, LANGUAGE_MAP, getCognateBridgeTip } from "@/data/languages";
 import { speakPhrase } from "@/lib/speech";
 import { playTapSound } from "@/lib/feedback";
@@ -14,6 +14,8 @@ interface LanguageMatrixModalProps {
   nativeLanguage: LanguageCode;
   targetLanguage: LanguageCode;
   selectedAccentId: string;
+  voiceGender: VoiceGender;
+  onSelectVoiceGender: (g: VoiceGender) => void;
   onSelectNative: (code: LanguageCode) => void;
   onSelectTarget: (code: LanguageCode) => void;
   onSelectAccent: (accentId: string) => void;
@@ -25,6 +27,8 @@ export function LanguageMatrixModal({
   nativeLanguage,
   targetLanguage,
   selectedAccentId,
+  voiceGender,
+  onSelectVoiceGender,
   onSelectNative,
   onSelectTarget,
   onSelectAccent,
@@ -97,7 +101,7 @@ export function LanguageMatrixModal({
                   onClick={() => {
                     playTapSound();
                     onSelectTarget(lang.code);
-                    void speakPhrase({ text: lang.greeting, accent: lang.accents[0] });
+                    void speakPhrase({ text: lang.greeting, accent: lang.accents[0], gender: voiceGender });
                   }}
                   className={`btn-tactile flex items-center gap-2.5 rounded-2xl p-3 text-left transition ${
                     selected
@@ -136,7 +140,7 @@ export function LanguageMatrixModal({
                   onClick={() => {
                     playTapSound();
                     onSelectTarget(lang.code);
-                    void speakPhrase({ text: lang.greeting, accent: lang.accents[0] });
+                    void speakPhrase({ text: lang.greeting, accent: lang.accents[0], gender: voiceGender });
                   }}
                   className={`btn-tactile flex items-center gap-2 rounded-2xl p-3 text-left transition ${
                     selected
@@ -178,7 +182,7 @@ export function LanguageMatrixModal({
                   onClick={() => {
                     playTapSound();
                     onSelectAccent(acc.id);
-                    void speakPhrase({ text: activeTarget.greeting, accent: acc });
+                    void speakPhrase({ text: activeTarget.greeting, accent: acc, gender: voiceGender });
                   }}
                   className={`btn-tactile inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold ${
                     isSelected
@@ -192,6 +196,41 @@ export function LanguageMatrixModal({
               );
             })}
           </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3.5" style={{ borderColor: "var(--border-soft)" }}>
+            <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-subtle)" }}>
+              Speaker Voice
+            </span>
+            <div className="inline-flex rounded-full p-0.5 lingolo-muted text-xs font-bold">
+              {(["female", "male"] as VoiceGender[]).map((g) => {
+                const currentAccent =
+                  activeTarget.accents.find((a) => a.id === selectedAccentId) ??
+                  activeTarget.accents[0];
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => {
+                      playTapSound();
+                      onSelectVoiceGender(g);
+                      void speakPhrase({
+                        text: activeTarget.greeting,
+                        accent: currentAccent,
+                        gender: g,
+                      });
+                    }}
+                    className={`rounded-full px-4 py-1.5 transition ${
+                      voiceGender === g
+                        ? "lingolo-card shadow-xs"
+                        : "opacity-65 hover:opacity-100"
+                    }`}
+                  >
+                    {g === "female" ? "Female Voice" : "Male Voice"}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <p className="mt-2.5 text-xs" style={{ color: "var(--text-subtle)" }}>
             {activeTarget.registerNote}
           </p>

@@ -24,6 +24,7 @@ export function createProfile(params: {
     targetLanguage: params.targetLanguage,
     accentByLanguage: {},
     register: "everyday",
+    voiceGender: "female",
     showPhoneticBridge: true,
     bridgeFadeLevel: 0,
     streakDays: 1,
@@ -105,9 +106,13 @@ export function loadProfiles(): {
     if (raw) {
       const parsed = JSON.parse(raw) as LearnerProfile[];
       if (Array.isArray(parsed) && parsed.length > 0) {
+        const normalized = parsed.map((p) => ({
+          ...p,
+          voiceGender: p.voiceGender || "female",
+        }));
         const activeId =
-          parsed.find((p) => p.id === activeRaw)?.id ?? parsed[0].id;
-        return { profiles: parsed, activeId };
+          normalized.find((p) => p.id === activeRaw)?.id ?? normalized[0].id;
+        return { profiles: normalized, activeId };
       }
     }
   } catch {

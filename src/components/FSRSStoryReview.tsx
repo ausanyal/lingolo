@@ -8,6 +8,7 @@ import {
   LanguageMeta,
   LearnerMode,
   RegisterMode,
+  VoiceGender,
 } from "@/types/lingolo";
 import { CURRICULUM_BY_LANGUAGE } from "@/data/curriculum";
 import { computeRetrievability, getDueCards } from "@/lib/fsrs";
@@ -26,6 +27,7 @@ interface FSRSStoryReviewProps {
   language: LanguageMeta;
   nativeLanguage: LanguageMeta;
   accent: AccentOption;
+  voiceGender: VoiceGender;
   learnerMode: LearnerMode;
   register: RegisterMode;
   showBridge: boolean;
@@ -37,6 +39,7 @@ export function FSRSStoryReview({
   language,
   nativeLanguage,
   accent,
+  voiceGender,
   learnerMode,
   register,
   showBridge,
@@ -133,7 +136,7 @@ export function FSRSStoryReview({
                 type="button"
                 onClick={() => {
                   playTapSound();
-                  void speakPhrase({ text: item[register].text, accent });
+                  void speakPhrase({ text: item[register].text, accent, gender: voiceGender });
                 }}
                 className="btn-tactile rounded-2xl border p-3.5 text-left lingolo-muted hover:border-[var(--brand)]"
                 style={{ borderColor: "var(--border-soft)" }}
@@ -196,6 +199,7 @@ export function FSRSStoryReview({
                 speakPhrase({
                   text: story.lines.map((l) => l.target).join(" "),
                   accent,
+                  gender: voiceGender,
                 })
               }
               className="btn-primary inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-bold"
@@ -226,7 +230,7 @@ export function FSRSStoryReview({
                 </div>
                 <button
                   type="button"
-                  onClick={() => speakPhrase({ text: line.target, accent })}
+                  onClick={() => speakPhrase({ text: line.target, accent, gender: voiceGender })}
                   className="btn-tactile shrink-0 rounded-full lingolo-card p-2"
                   aria-label="Play story line"
                 >

@@ -34,6 +34,7 @@ export type LanguageFamily =
 export type RegisterMode = "everyday" | "formal";
 export type LearnerMode = "kid" | "adult";
 export type ThemePreference = "system" | "light" | "dark";
+export type VoiceGender = "female" | "male";
 export type BuddyId = "pip" | "kavi" | "luma" | "rio";
 
 export interface AccentOption {
@@ -43,6 +44,16 @@ export interface AccentOption {
   bcp47: string;
   ttsStyle: string;
   voiceName: string;
+  femaleVoice: {
+    gemini: string;
+    cloudTts: string;
+    cloudLang: string;
+  };
+  maleVoice: {
+    gemini: string;
+    cloudTts: string;
+    cloudLang: string;
+  };
 }
 
 export interface LanguageMeta {
@@ -201,6 +212,7 @@ export interface LearnerProfile {
   targetLanguage: LanguageCode;
   accentByLanguage: Partial<Record<LanguageCode, string>>;
   register: RegisterMode;
+  voiceGender: VoiceGender;
   showPhoneticBridge: boolean;
   bridgeFadeLevel: number; // 0 = full bridge, 1 = hover/hint only, 2 = pure native script
   streakDays: number;

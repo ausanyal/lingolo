@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Volume2, Eraser, CheckCircle2, PenTool } from "lucide-react";
-import { AccentOption, LanguageMeta } from "@/types/lingolo";
+import { AccentOption, LanguageMeta, VoiceGender } from "@/types/lingolo";
 import { SCRIPT_STUDIO_BY_LANGUAGE } from "@/data/curriculum/scriptStudio";
 import { speakPhrase } from "@/lib/speech";
 import { playCorrectChime, playTapSound } from "@/lib/feedback";
@@ -10,6 +10,7 @@ import { playCorrectChime, playTapSound } from "@/lib/feedback";
 interface ScriptStudioProps {
   language: LanguageMeta;
   accent: AccentOption;
+  voiceGender: VoiceGender;
   tracedGlyphs: Record<string, number>;
   onGlyphTraced: (glyphKey: string, char: string) => void;
 }
@@ -56,6 +57,7 @@ const MANDARIN_TONES = [
 export function ScriptStudio({
   language,
   accent,
+  voiceGender,
   tracedGlyphs,
   onGlyphTraced,
 }: ScriptStudioProps) {
@@ -195,7 +197,7 @@ export function ScriptStudio({
                   type="button"
                   onClick={() => {
                     playTapSound();
-                    void speakPhrase({ text: combinedSyllable, accent });
+                    void speakPhrase({ text: combinedSyllable, accent, gender: voiceGender });
                   }}
                   className="btn-primary rounded-3xl px-6 py-4 text-5xl font-extrabold"
                   title="Tap to hear combined syllable"
@@ -230,7 +232,7 @@ export function ScriptStudio({
               type="button"
               onClick={() => {
                 playTapSound();
-                void speakPhrase({ text: combinedSyllable, accent });
+                void speakPhrase({ text: combinedSyllable, accent, gender: voiceGender });
               }}
               className="btn-primary mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold"
             >
@@ -258,6 +260,7 @@ export function ScriptStudio({
                       void speakPhrase({
                         text: `${c.char}${selectedMatra?.sign || ""}`,
                         accent,
+                        gender: voiceGender,
                       });
                     }}
                     className={`btn-tactile flex flex-col items-center rounded-2xl py-2.5 transition ${
@@ -293,6 +296,7 @@ export function ScriptStudio({
                       void speakPhrase({
                         text: `${selectedConsonant?.char || ""}${m.sign}`,
                         accent,
+                        gender: voiceGender,
                       });
                     }}
                     className={`btn-tactile flex flex-col items-center rounded-2xl py-2.5 transition ${
@@ -336,7 +340,7 @@ export function ScriptStudio({
                   type="button"
                   onClick={() => {
                     playTapSound();
-                    void speakPhrase({ text: t.hanzi, accent });
+                    void speakPhrase({ text: t.hanzi, accent, gender: voiceGender });
                   }}
                   className="btn-tactile rounded-2xl lingolo-muted p-4 text-left hover:ring-2 hover:ring-[var(--brand)]"
                 >
@@ -377,7 +381,7 @@ export function ScriptStudio({
                 type="button"
                 onClick={() => {
                   playTapSound();
-                  void speakPhrase({ text: card.char, accent });
+                  void speakPhrase({ text: card.char, accent, gender: voiceGender });
                 }}
                 className="btn-tactile lingolo-card rounded-3xl p-5 text-left hover:border-[var(--brand)]"
               >
@@ -433,7 +437,7 @@ export function ScriptStudio({
                     type="button"
                     onClick={() => {
                       playTapSound();
-                      void speakPhrase({ text: p.exampleWord, accent });
+                      void speakPhrase({ text: p.exampleWord, accent, gender: voiceGender });
                     }}
                     className="btn-tactile inline-flex items-center gap-1.5 rounded-xl lingolo-muted px-3.5 py-2 text-xs font-bold"
                   >
@@ -487,7 +491,7 @@ export function ScriptStudio({
                     playTapSound();
                     setTraceIdx(idx);
                     clearCanvas();
-                    void speakPhrase({ text: tc.char, accent });
+                    void speakPhrase({ text: tc.char, accent, gender: voiceGender });
                   }}
                   className={`btn-tactile relative rounded-2xl px-3.5 py-2 text-lg font-extrabold ${
                     traceIdx === idx
@@ -587,7 +591,7 @@ export function ScriptStudio({
                 onClick={() => {
                   playCorrectChime();
                   onGlyphTraced(`${language.code}:${activeTrace.char}`, activeTrace.char);
-                  void speakPhrase({ text: activeTrace.char, accent });
+                  void speakPhrase({ text: activeTrace.char, accent, gender: voiceGender });
                   clearCanvas();
                 }}
                 className="btn-tactile inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40"

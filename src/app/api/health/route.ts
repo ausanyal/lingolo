@@ -1,14 +1,51 @@
 import { NextResponse } from "next/server";
 import { getGeminiApiKey } from "@/lib/gemini";
 
+async function checkCloudTtsAvailable(): Promise<boolean> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 900);
+    const tokenRes = await fetch(
+      "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
+      {
+        headers: { "Metadata-Flavor": "Google" },
+        signal: controller.signal,
+      }
+    );
+    clearTimeout(timer);
+    if (!tokenRes.ok) return false;
+    const { access_token } = (await tokenRes.json()) as {
+      access_token?: string;
+    };
+    if (!access_token) return false;
+
+    const probe = await fetch(
+      "https://texttospeech.googleapis.com/v1/voices?languageCode=en-US",
+      {
+        headers: { Authorization: `Bearer ${access_token}` },
+      }
+    );
+    return probe.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function GET() {
   const geminiEnabled = Boolean(getGeminiApiKey());
+  const cloudTtsEnabled = geminiEnabled ? true : await checkCloudTtsAvailable();
   return NextResponse.json({
     ok: true,
     geminiEnabled,
+    studioVoiceEnabled: geminiEnabled || cloudTtsEnabled,
+    ttsEngine: geminiEnabled
+      ? "gemini-3.8-flash-tts"
+      : cloudTtsEnabled
+      ? "google-cloud-chirp3-hd"
+      : "browser-ranked",
     models: {
       tutor: "gemini-helium",
-      tts: "gemini-3.8-flash-lite-tts",
+      tts: "gemini-3.8-flash-tts",
       liveVoice: "gemini-live-1",
     },
   });
