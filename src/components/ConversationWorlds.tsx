@@ -26,6 +26,7 @@ import {
   startListening,
   SpeechListenHandle,
 } from "@/lib/speech";
+import { playStampFanfare, playTapSound } from "@/lib/feedback";
 import { GeminiLiveWebRTCClient } from "@/lib/liveWebRtc";
 
 interface ChatMessage {
@@ -70,10 +71,15 @@ export function ConversationWorlds({
   const [missionProgress, setMissionProgress] = useState(15);
   const [stampClaimed, setStampClaimed] = useState(false);
 
-  // Voice mic for turn-based chat
   const [isListeningMic, setIsListeningMic] = useState(false);
   const micRef = useRef<SpeechListenHandle | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const liveClientRef = useRef<GeminiLiveWebRTCClient | null>(null);
+  const [liveStatus, setLiveStatus] = useState<
+    "idle" | "connecting" | "connected" | "error"
+  >("idle");
+  const [liveBanner, setLiveBanner] = useState<string>("");
 
   useEffect(() => {
     if (chatScrollRef.current) {
@@ -82,16 +88,8 @@ export function ConversationWorlds({
         behavior: "smooth",
       });
     }
-  }, [messages, stampClaimed]);
+  }, [messages, isSending, stampClaimed]);
 
-  // Real-time Gemini Live WebRTC state
-  const liveClientRef = useRef<GeminiLiveWebRTCClient | null>(null);
-  const [liveStatus, setLiveStatus] = useState<
-    "idle" | "connecting" | "connected" | "error"
-  >("idle");
-  const [liveBanner, setLiveBanner] = useState<string>("");
-
-  // Reset conversation when language or world changes
   useEffect(() => {
     setActiveWorldIdx(0);
   }, [language.code]);
@@ -127,6 +125,7 @@ export function ConversationWorlds({
     const trimmed = textToSend.trim();
     if (!trimmed || isSending) return;
 
+    playTapSound();
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: "user",
@@ -177,13 +176,14 @@ export function ConversationWorlds({
       if (data.nextHints && data.nextHints.length > 0) {
         setHints(data.nextHints);
       }
-      const nextProgress = Math.max(missionProgress, data.missionProgress || 50);
+      const nextProgress = Math.max(missionProgress, data.missionProgress || 45);
       setMissionProgress(nextProgress);
 
       void speakPhrase({ text: data.reply, accent });
 
       if (nextProgress >= 95 && !stampClaimed) {
         setStampClaimed(true);
+        playStampFanfare();
         onMissionComplete(world, trimmed);
       }
     } finally {
@@ -192,13 +192,13 @@ export function ConversationWorlds({
   }
 
   function handleMicToggle() {
+    playTapSound();
     if (isListeningMic) {
       micRef.current?.stop();
       setIsListeningMic(false);
       return;
     }
     if (!isSpeechRecognitionSupported()) {
-      // Fall back smoothly to first hint
       if (hints[0]) setDraft(hints[0].text);
       return;
     }
@@ -221,6 +221,7 @@ export function ConversationWorlds({
   }
 
   async function toggleGeminiLiveCall() {
+    playTapSound();
     if (liveStatus === "connected" || liveStatus === "connecting") {
       liveClientRef.current?.disconnect();
       liveClientRef.current = null;
@@ -230,7 +231,7 @@ export function ConversationWorlds({
     }
 
     setLiveStatus("connecting");
-    setLiveBanner("Requesting secure Gemini Live voice portal...");
+    setLiveBanner("Connecting secure Gemini Live voice portal...");
     try {
       const res = await fetch("/api/live/session", {
         method: "POST",
@@ -254,11 +255,16 @@ export function ConversationWorlds({
         authToken?: string;
         webrtcEndpoint?: string;
       };
-      if (data.fallback || !data.interactionId || !data.authToken || !data.webrtcEndpoint) {
+      if (
+        data.fallback ||
+        !data.interactionId ||
+        !data.authToken ||
+        !data.webrtcEndpoint
+      ) {
         setLiveStatus("error");
         setLiveBanner(
           data.reason ||
-            "Add GEMINI_API_KEY in .env.local for real-time WebRTC calls — turn-by-turn voice chat works right below!"
+            "Add GEMINI_API_KEY in Cloud Run / .env.local for real-time WebRTC calls — interactive voiced roleplay works right below."
         );
         return;
       }
@@ -298,60 +304,71 @@ export function ConversationWorlds({
   }
 
   return (
-    <div className="space-y-5">
-      {/* World Picker */}
+    <div className="space-y-5 animate-panel-in">
+      {/* Clean Bento World Selector */}
       <div className="grid gap-3 sm:grid-cols-2">
-        {worlds.map((w, idx) => (
-          <button
-            key={w.id}
-            type="button"
-            onClick={() => setActiveWorldIdx(idx)}
-            className={`btn-tactile flex items-start gap-3.5 rounded-3xl border-2 p-4 text-left transition ${
-              idx === activeWorldIdx
-                ? "border-orange-500 bg-orange-50/90 dark:bg-orange-950/40"
-                : "lingolo-card hover:border-orange-300"
-            }`}
-          >
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-3xl shadow-sm dark:bg-slate-800">
-              {w.characterEmoji}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-black uppercase text-teal-800">
-                  {w.difficulty}
-                </span>
-                <span className="text-xs font-bold opacity-65">
-                  {w.characterName}
-                </span>
+        {worlds.map((w, idx) => {
+          const active = idx === activeWorldIdx;
+          return (
+            <button
+              key={w.id}
+              type="button"
+              onClick={() => {
+                playTapSound();
+                setActiveWorldIdx(idx);
+              }}
+              className={`btn-tactile flex items-start gap-3.5 rounded-3xl p-4 text-left transition ${
+                active
+                  ? "lingolo-card ring-2 ring-[var(--brand)]"
+                  : "lingolo-card opacity-85 hover:opacity-100"
+              }`}
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl lingolo-muted text-2xl">
+                {w.characterEmoji}
               </div>
-              <div className="mt-1 font-black">
-                {learnerMode === "kid" ? w.kidTitle : w.title}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-[11px] font-bold">
+                  <span
+                    className="uppercase tracking-wider"
+                    style={{ color: "var(--semantic-info)" }}
+                  >
+                    {w.difficulty}
+                  </span>
+                  <span style={{ color: "var(--text-subtle)" }}>· {w.characterName}</span>
+                </div>
+                <div className="font-display mt-0.5 font-bold tracking-tight">
+                  {learnerMode === "kid" ? w.kidTitle : w.title}
+                </div>
+                <p
+                  className="mt-0.5 line-clamp-2 text-xs"
+                  style={{ color: "var(--text-subtle)" }}
+                >
+                  {w.missionGoal}
+                </p>
               </div>
-              <p className="mt-0.5 line-clamp-2 text-xs opacity-75">
-                {w.missionGoal}
-              </p>
-            </div>
-          </button>
-        ))}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Active Roleplay Stage */}
-      <div className="lingolo-card overflow-hidden rounded-3xl shadow-sm">
-        {/* Stage Header */}
+      {/* Calm Elevated Roleplay Stage */}
+      <div className="lingolo-card overflow-hidden rounded-3xl">
+        {/* Refined Header (Clean Typography + Subtle Accent Progress) */}
         <div
-          className={`bg-gradient-to-r ${language.heroGradient} p-5 text-white`}
+          className="border-b p-5 sm:p-6"
+          style={{ borderColor: "var(--border-soft)" }}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/25 text-2xl backdrop-blur-sm">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl lingolo-muted text-2xl">
                 {world.characterEmoji}
               </div>
               <div>
-                <h3 className="text-lg font-black sm:text-xl">
-                  {world.characterName} — {world.characterRole}
+                <h3 className="font-display text-lg font-bold tracking-tight sm:text-xl">
+                  {world.characterName} · {world.characterRole}
                 </h3>
-                <p className="text-xs font-medium text-white/90">
-                  {world.setting} • {accent.label}
+                <p className="text-xs" style={{ color: "var(--text-subtle)" }}>
+                  {world.setting} · {accent.label}
                 </p>
               </div>
             </div>
@@ -359,66 +376,81 @@ export function ConversationWorlds({
             <button
               type="button"
               onClick={toggleGeminiLiveCall}
-              className={`btn-tactile inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-black ${
+              className={`btn-tactile inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold ${
                 liveStatus === "connected"
                   ? "bg-rose-600 text-white"
-                  : "bg-white text-slate-900"
+                  : "lingolo-muted"
               }`}
             >
               {liveStatus === "connected" ? (
                 <>
-                  <PhoneOff className="h-4 w-4" /> End Live Voice Call
+                  <PhoneOff className="h-4 w-4" /> End Live Call
                 </>
               ) : (
                 <>
                   <PhoneCall className="h-4 w-4 text-emerald-600" />
-                  {geminiEnabled
-                    ? "Start Gemini Live Voice"
-                    : "Live Voice Call (Needs API Key)"}
+                  {geminiEnabled ? "Start Live Voice" : "Live Voice (API Key)"}
                 </>
               )}
             </button>
           </div>
 
-          {/* Mission Progress Bar */}
+          {/* Slim Mission Progress */}
           <div className="mt-4">
-            <div className="flex items-center justify-between text-[11px] font-extrabold text-white/90">
-              <span>🎯 Mission: {world.missionGoal}</span>
-              <span>{missionProgress}%</span>
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span style={{ color: "var(--text-subtle)" }}>
+                Mission: {world.missionGoal}
+              </span>
+              <span className="font-bold">{missionProgress}%</span>
             </div>
-            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-black/20">
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full lingolo-muted">
               <div
-                className="h-full rounded-full bg-white transition-all duration-500"
-                style={{ width: `${missionProgress}%` }}
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${missionProgress}%`,
+                  backgroundColor: "var(--brand)",
+                }}
               />
             </div>
           </div>
         </div>
 
         {liveBanner && (
-          <div className="border-b bg-sky-50 px-5 py-2.5 text-xs font-bold text-sky-900 dark:border-slate-700 dark:bg-sky-950/50 dark:text-sky-100">
-            🎙️ {liveBanner}
+          <div
+            className="border-b px-5 py-2.5 text-xs font-semibold"
+            style={{
+              borderColor: "var(--border-soft)",
+              backgroundColor: "var(--brand-soft)",
+              color: "var(--brand-ink)",
+            }}
+          >
+            {liveBanner}
           </div>
         )}
 
-        {/* Chat Stream */}
-        <div ref={chatScrollRef} className="max-h-96 space-y-3 overflow-y-auto p-5 pb-6">
+        {/* Chat Stream with Shimmer Typing Skeleton */}
+        <div
+          ref={chatScrollRef}
+          className="max-h-96 space-y-3.5 overflow-y-auto p-5 pb-6"
+        >
           {messages.map((msg) => {
             const isUser = msg.role === "user";
             return (
               <div
                 key={msg.id}
-                className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+                className={`flex animate-panel-in ${
+                  isUser ? "justify-end" : "justify-start"
+                }`}
               >
                 <div
                   className={`max-w-[85%] rounded-3xl p-4 ${
                     isUser
-                      ? "bg-orange-500 text-white"
+                      ? "bg-[var(--brand)] text-white"
                       : "lingolo-muted"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="text-base font-extrabold leading-snug">
+                    <div className="text-base font-bold leading-snug">
                       {msg.text}
                     </div>
                     {!isUser && (
@@ -426,25 +458,38 @@ export function ConversationWorlds({
                         type="button"
                         onClick={() => speakPhrase({ text: msg.text, accent })}
                         aria-label="Play character voice"
-                        className="shrink-0 rounded-xl bg-white/80 p-1.5 text-orange-600 shadow-sm hover:bg-white dark:bg-slate-800"
+                        className="shrink-0 rounded-full lingolo-card p-1.5 transition hover:scale-105"
                       >
-                        <Volume2 className="h-4 w-4" />
+                        <Volume2
+                          className="h-4 w-4"
+                          style={{ color: "var(--brand)" }}
+                        />
                       </button>
                     )}
                   </div>
                   {showBridge && msg.romanization && (
-                    <div className="mt-1 text-xs font-bold text-teal-700 dark:text-teal-300">
+                    <div
+                      className="mt-1 text-xs font-semibold"
+                      style={{ color: "var(--semantic-info)" }}
+                    >
                       {msg.romanization}
                     </div>
                   )}
                   {msg.translation && (
-                    <div className="mt-1 text-xs opacity-75">
+                    <div
+                      className="mt-1 text-xs"
+                      style={{ color: "var(--text-subtle)" }}
+                    >
                       “{msg.translation}”
                     </div>
                   )}
                   {msg.coachTip && (
-                    <div className="mt-2 rounded-xl bg-white/75 px-3 py-1.5 text-[11px] font-bold text-violet-900 dark:bg-slate-800/80 dark:text-violet-200">
-                      ✨ {msg.coachTip}
+                    <div className="mt-2.5 rounded-xl lingolo-card px-3 py-1.5 text-[11px] font-semibold">
+                      <Sparkles
+                        className="mr-1 inline h-3 w-3"
+                        style={{ color: "var(--brand)" }}
+                      />
+                      {msg.coachTip}
                     </div>
                   )}
                 </div>
@@ -452,30 +497,44 @@ export function ConversationWorlds({
             );
           })}
 
+          {/* Optimistic Shimmer Reply Skeleton (zero spinner!) */}
+          {isSending && (
+            <div className="flex justify-start animate-panel-in">
+              <div className="w-64 space-y-2 rounded-3xl lingolo-muted p-4">
+                <div className="lingolo-skeleton h-4 w-5/6 rounded-lg" />
+                <div className="lingolo-skeleton h-3 w-2/3 rounded-lg" />
+                <div className="lingolo-skeleton h-3 w-1/2 rounded-lg" />
+              </div>
+            </div>
+          )}
+
           {stampClaimed && (
-            <div className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-100 p-3.5 text-sm font-black text-emerald-900">
-              <Award className="h-5 w-5 text-emerald-600" />
-              Passport Stamp Earned: {world.passportStamp}!
+            <div className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-500/12 p-3.5 text-sm font-bold text-emerald-700 dark:text-emerald-300 animate-panel-in">
+              <Award className="h-5 w-5" />
+              Passport Stamp Earned: {world.passportStamp}
             </div>
           )}
         </div>
 
-        {/* Zero-Freeze Scaffolding Hints */}
+        {/* Zero-Freeze Phrase Starters */}
         <div
-          className="border-t px-5 py-3"
+          className="border-t px-5 py-3.5"
           style={{ borderColor: "var(--border-soft)" }}
         >
-          <div className="mb-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-              <Sparkles className="h-3.5 w-3.5" /> Zero-Freeze Phrase Starters (Tap to Speak!)
+          <div className="mb-2.5 flex items-center justify-between">
+            <span
+              className="text-[11px] font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-subtle)" }}
+            >
+              Zero-Freeze Phrase Starters
             </span>
             <button
               type="button"
               onClick={() => setShowHints((v) => !v)}
-              className="inline-flex items-center gap-1 text-xs font-bold opacity-70 hover:opacity-100"
+              className="inline-flex items-center gap-1 text-xs font-semibold opacity-70 hover:opacity-100"
             >
               <HelpCircle className="h-3.5 w-3.5" />
-              {showHints ? "Hide hints" : "Need a hint?"}
+              {showHints ? "Hide" : "Show hints"}
             </button>
           </div>
           {showHints && (
@@ -488,22 +547,27 @@ export function ConversationWorlds({
                     void speakPhrase({ text: h.text, accent });
                     void sendTurn(h.text);
                   }}
-                  className="btn-tactile rounded-2xl border border-teal-200 bg-teal-50/80 px-3 py-2 text-left text-xs transition hover:border-teal-400 dark:border-teal-800 dark:bg-teal-950/40"
+                  className="btn-tactile rounded-2xl lingolo-card px-3.5 py-2 text-left text-xs hover:border-[var(--brand)]"
                 >
-                  <div className="font-extrabold">{h.text}</div>
+                  <div className="font-bold">{h.text}</div>
                   {showBridge && (
-                    <div className="text-[11px] text-teal-700 dark:text-teal-300">
+                    <div
+                      className="text-[11px] font-medium"
+                      style={{ color: "var(--semantic-info)" }}
+                    >
                       {h.romanization}
                     </div>
                   )}
-                  <div className="text-[10px] opacity-70">{h.meaning}</div>
+                  <div className="text-[10px]" style={{ color: "var(--text-subtle)" }}>
+                    {h.meaning}
+                  </div>
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Input + Mic Bar */}
+        {/* Thumb-Friendly Input + Mic Composer */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -516,16 +580,16 @@ export function ConversationWorlds({
             type="button"
             onClick={handleMicToggle}
             aria-label={isListeningMic ? "Stop speaking" : "Speak reply"}
-            className={`btn-tactile flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white ${
+            className={`btn-tactile flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition ${
               isListeningMic
-                ? "bg-rose-600 ring-4 ring-rose-300"
-                : "bg-violet-600"
+                ? "bg-rose-600 text-white ring-4 ring-rose-500/25"
+                : "lingolo-muted"
             }`}
           >
             {isListeningMic ? (
               <MicOff className="h-5 w-5" />
             ) : (
-              <Mic className="h-5 w-5" />
+              <Mic className="h-5 w-5" style={{ color: "var(--brand)" }} />
             )}
           </button>
           <input
@@ -533,13 +597,13 @@ export function ConversationWorlds({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={`Speak or type in ${language.name}...`}
-            className="h-11 flex-1 rounded-2xl border px-4 text-sm font-semibold outline-none focus:border-orange-500 lingolo-muted"
+            className="h-11 flex-1 rounded-2xl border px-4 text-sm font-medium outline-none focus:border-[var(--brand)] lingolo-muted"
             style={{ borderColor: "var(--border-soft)" }}
           />
           <button
             type="submit"
             disabled={!draft.trim() || isSending}
-            className="btn-tactile inline-flex h-11 items-center gap-1.5 rounded-2xl bg-orange-500 px-5 text-sm font-extrabold text-white disabled:opacity-40"
+            className="btn-primary inline-flex h-11 items-center gap-1.5 rounded-2xl px-5 text-sm font-bold disabled:opacity-40"
           >
             <Send className="h-4 w-4" />
             Send

@@ -5,6 +5,7 @@ import { Volume2, Sparkles } from "lucide-react";
 import { LanguageCode } from "@/types/lingolo";
 import { LANGUAGES, LANGUAGE_MAP, getCognateBridgeTip } from "@/data/languages";
 import { speakPhrase } from "@/lib/speech";
+import { playTapSound } from "@/lib/feedback";
 import { ModalDialog } from "./ModalDialog";
 
 interface LanguageMatrixModalProps {
@@ -37,25 +38,31 @@ export function LanguageMatrixModal({
     <ModalDialog
       open={open}
       onClose={onClose}
-      title="Any-to-Any Language & Accent Studio"
-      subtitle="Learn any of 13 global & Indian languages from any native language — with regional accents!"
+      title="Languages & Regional Accents"
+      subtitle="Learn any of 13 global & Indian languages from any native language."
     >
       <div className="space-y-6">
         {/* Native Language Selector */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl lingolo-muted p-4">
           <div>
-            <div className="text-xs font-extrabold uppercase tracking-wider opacity-65">
-              I Already Speak (My Bridge Language)
+            <div
+              className="text-[11px] font-bold uppercase tracking-wider"
+              style={{ color: "var(--text-subtle)" }}
+            >
+              I Already Speak
             </div>
-            <p className="text-xs opacity-75">
-              Unlock cognate shortcuts & tailored explanations!
+            <p className="text-xs" style={{ color: "var(--text-subtle)" }}>
+              Unlocks tailored cognate shortcuts.
             </p>
           </div>
           <select
             aria-label="Native language"
             value={nativeLanguage}
-            onChange={(e) => onSelectNative(e.target.value as LanguageCode)}
-            className="rounded-xl border px-3.5 py-2 text-sm font-extrabold lingolo-card"
+            onChange={(e) => {
+              playTapSound();
+              onSelectNative(e.target.value as LanguageCode);
+            }}
+            className="rounded-xl border px-3.5 py-2 text-sm font-bold lingolo-card"
             style={{ borderColor: "var(--border-soft)" }}
           >
             {LANGUAGES.map((l) => (
@@ -67,14 +74,17 @@ export function LanguageMatrixModal({
         </div>
 
         {/* Cognate Bridge Callout */}
-        <div className="flex items-start gap-2.5 rounded-2xl bg-teal-50 p-3.5 text-xs font-bold text-teal-950 dark:bg-teal-950/50 dark:text-teal-100">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
+        <div className="flex items-start gap-2.5 rounded-2xl bg-teal-500/10 p-3.5 text-xs font-semibold text-teal-800 dark:text-teal-200">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{bridgeTip}</span>
         </div>
 
         {/* Global Languages */}
         <div>
-          <div className="mb-2 text-xs font-extrabold uppercase tracking-wider opacity-65">
+          <div
+            className="mb-2.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: "var(--text-subtle)" }}
+          >
             Global Languages (5)
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -85,19 +95,22 @@ export function LanguageMatrixModal({
                   key={lang.code}
                   type="button"
                   onClick={() => {
+                    playTapSound();
                     onSelectTarget(lang.code);
                     void speakPhrase({ text: lang.greeting, accent: lang.accents[0] });
                   }}
-                  className={`btn-tactile flex items-center gap-2.5 rounded-2xl border-2 p-3 text-left transition ${
+                  className={`btn-tactile flex items-center gap-2.5 rounded-2xl p-3 text-left transition ${
                     selected
-                      ? "border-orange-500 bg-orange-50/90 dark:bg-orange-950/40"
-                      : "lingolo-card hover:border-orange-300"
+                      ? "lingolo-card ring-2 ring-[var(--brand)]"
+                      : "lingolo-muted hover:opacity-100"
                   }`}
                 >
                   <span className="text-2xl">{lang.flag}</span>
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-black">{lang.name}</div>
-                    <div className="truncate text-xs opacity-70">{lang.nativeName}</div>
+                    <div className="truncate text-sm font-bold">{lang.name}</div>
+                    <div className="truncate text-xs" style={{ color: "var(--text-subtle)" }}>
+                      {lang.nativeName}
+                    </div>
                   </div>
                 </button>
               );
@@ -107,8 +120,11 @@ export function LanguageMatrixModal({
 
         {/* Indian Languages */}
         <div>
-          <div className="mb-2 text-xs font-extrabold uppercase tracking-wider opacity-65">
-            Indian Languages with Full Abugida Script Studio (8)
+          <div
+            className="mb-2.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: "var(--text-subtle)" }}
+          >
+            Indian Languages · Full Abugida Script Studio (8)
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {indianLangs.map((lang) => {
@@ -118,19 +134,22 @@ export function LanguageMatrixModal({
                   key={lang.code}
                   type="button"
                   onClick={() => {
+                    playTapSound();
                     onSelectTarget(lang.code);
                     void speakPhrase({ text: lang.greeting, accent: lang.accents[0] });
                   }}
-                  className={`btn-tactile flex items-center gap-2 rounded-2xl border-2 p-3 text-left transition ${
+                  className={`btn-tactile flex items-center gap-2 rounded-2xl p-3 text-left transition ${
                     selected
-                      ? "border-orange-500 bg-orange-50/90 dark:bg-orange-950/40"
-                      : "lingolo-card hover:border-orange-300"
+                      ? "lingolo-card ring-2 ring-[var(--brand)]"
+                      : "lingolo-muted"
                   }`}
                 >
                   <span className="text-xl">{lang.flag}</span>
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-black">{lang.name}</div>
-                    <div className="truncate text-xs opacity-70">{lang.nativeName}</div>
+                    <div className="truncate text-sm font-bold">{lang.name}</div>
+                    <div className="truncate text-xs" style={{ color: "var(--text-subtle)" }}>
+                      {lang.nativeName}
+                    </div>
                   </div>
                 </button>
               );
@@ -138,10 +157,16 @@ export function LanguageMatrixModal({
           </div>
         </div>
 
-        {/* Regional Accent Selector for Chosen Language */}
-        <div className="rounded-3xl border p-4" style={{ borderColor: "var(--border-soft)" }}>
-          <div className="mb-2 text-xs font-extrabold uppercase tracking-wider text-orange-600">
-            Choose Regional Accent for {activeTarget.name}
+        {/* Regional Accent Selector */}
+        <div
+          className="rounded-3xl border p-4"
+          style={{ borderColor: "var(--border-soft)" }}
+        >
+          <div
+            className="mb-2.5 text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: "var(--text-subtle)" }}
+          >
+            Regional Accent for {activeTarget.name}
           </div>
           <div className="flex flex-wrap gap-2">
             {activeTarget.accents.map((acc) => {
@@ -151,13 +176,14 @@ export function LanguageMatrixModal({
                   key={acc.id}
                   type="button"
                   onClick={() => {
+                    playTapSound();
                     onSelectAccent(acc.id);
                     void speakPhrase({ text: activeTarget.greeting, accent: acc });
                   }}
-                  className={`btn-tactile inline-flex items-center gap-2 rounded-2xl border-2 px-4 py-2 text-xs font-extrabold ${
+                  className={`btn-tactile inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold ${
                     isSelected
-                      ? "border-teal-500 bg-teal-50 text-teal-950 dark:bg-teal-950/50 dark:text-teal-100"
-                      : "lingolo-card hover:border-teal-300"
+                      ? "lingolo-card ring-2 ring-teal-500"
+                      : "lingolo-muted"
                   }`}
                 >
                   <Volume2 className="h-3.5 w-3.5 text-teal-600" />
@@ -166,18 +192,21 @@ export function LanguageMatrixModal({
               );
             })}
           </div>
-          <p className="mt-2.5 text-xs opacity-75">
-            💡 {activeTarget.registerNote}
+          <p className="mt-2.5 text-xs" style={{ color: "var(--text-subtle)" }}>
+            {activeTarget.registerNote}
           </p>
         </div>
 
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={onClose}
-            className="btn-tactile rounded-2xl bg-orange-500 px-6 py-2.5 text-sm font-extrabold text-white"
+            onClick={() => {
+              playTapSound();
+              onClose();
+            }}
+            className="btn-primary rounded-2xl px-6 py-2.5 text-sm font-bold"
           >
-            Start Learning {activeTarget.name}!
+            {`Start Learning ${activeTarget.name}`}
           </button>
         </div>
       </div>

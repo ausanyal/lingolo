@@ -2,14 +2,29 @@
 
 :root {
   color-scheme: light dark;
-  --brand: #ff6b35;
-  --brand-2: #2ec4b6;
-  --surface-bg: light-dark(#fffbf5, #0f172a);
-  --surface-card: light-dark(#ffffff, #1e293b);
-  --surface-muted: light-dark(#f8f2e9, #263349);
-  --text-main: light-dark(#1e293b, #f8fafc);
-  --text-subtle: light-dark(#475569, #cbd5e1);
-  --border-soft: light-dark(#eadfd1, #334155);
+  --brand: #ff5a1f;
+  --brand-soft: light-dark(rgba(255, 90, 31, 0.1), rgba(255, 90, 31, 0.18));
+  --brand-ink: light-dark(#c2410c, #fdba74);
+  --semantic-success: light-dark(#15803d, #4ade80);
+  --semantic-info: light-dark(#0f766e, #5eead4);
+
+  /* Adult Mastery: Swiss 2.0 + Apple Fitness neutral surface hierarchy */
+  --surface-bg: light-dark(#f7f7f5, #0a0e17);
+  --surface-card: light-dark(#ffffff, #131926);
+  --surface-muted: light-dark(#f1f0ec, #1b2333);
+  --surface-glass: light-dark(rgba(255, 255, 255, 0.78), rgba(15, 21, 35, 0.78));
+  --text-main: light-dark(#111827, #f8fafc);
+  --text-subtle: light-dark(#525866, #94a3b8);
+  --border-soft: light-dark(rgba(15, 23, 42, 0.08), rgba(248, 250, 252, 0.1));
+  --shadow-card: light-dark(
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 1px 2px rgba(0, 0, 0, 0.35)
+  );
+  --shadow-elevated: light-dark(
+    0 12px 32px -12px rgba(15, 23, 42, 0.12),
+    0 16px 40px -12px rgba(0, 0, 0, 0.55)
+  );
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   accent-color: var(--brand);
 }
 
@@ -21,15 +36,17 @@
   color-scheme: dark;
 }
 
-/* Kid Explorer Mode always prefers warm sunlit readability */
+/* Kid Explorer Mode: warm sunlit paper + expressive rounded display typography */
 :root[data-learner-mode="kid"] {
   color-scheme: light;
-  --surface-bg: #fff9ef;
+  --surface-bg: #fffcf7;
   --surface-card: #ffffff;
-  --surface-muted: #fff1dc;
-  --text-main: #1e293b;
-  --text-subtle: #475569;
-  --border-soft: #f5dec2;
+  --surface-muted: #f7f2e9;
+  --surface-glass: rgba(255, 252, 247, 0.84);
+  --text-main: #18181b;
+  --text-subtle: #52525b;
+  --border-soft: rgba(120, 82, 42, 0.11);
+  --font-display: "Fredoka", "Plus Jakarta Sans", -apple-system, sans-serif;
 }
 
 html,
@@ -41,53 +58,176 @@ body {
     "Noto Sans Malayalam", "Noto Sans Telugu", "Noto Sans Gurmukhi",
     "Noto Sans Gujarati", "PingFang SC", "Hiragino Sans GB", sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Crisp hairline Bento card (typography & spacing over heavy decoration) */
 .lingolo-card {
   background-color: var(--surface-card);
-  border: 1.5px solid var(--border-soft);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-card);
 }
 
 .lingolo-muted {
   background-color: var(--surface-muted);
 }
 
-/* Tactile 3D push button feel */
-.btn-tactile {
-  transition: transform 110ms ease, box-shadow 110ms ease, filter 110ms ease;
-  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.16);
-}
-.btn-tactile:hover:not(:disabled) {
-  filter: brightness(1.03);
-}
-.btn-tactile:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.16);
+.lingolo-glass {
+  background-color: var(--surface-glass);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
-/* Native <dialog> backdrop styling */
+/* Tactile spring micro-interaction (fast 180ms settle, zero lag) */
+.btn-tactile {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.btn-tactile:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Primary expressive CTA button with crisp tactile bottom lip */
+.btn-primary {
+  background-color: var(--brand);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #c93d0b, 0 8px 20px -8px rgba(255, 90, 31, 0.5);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 140ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #c93d0b;
+}
+
+/* Focus-visible accessibility ring */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Shimmer skeleton for perceived instant speed (replaces spinners) */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.lingolo-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.08)) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+/* Native <dialog> with @starting-style top-layer spring animations & mobile bottom-sheet ergonomics */
 dialog.lingolo-dialog {
   background-color: var(--surface-card);
   color: var(--text-main);
-  border: 1.5px solid var(--border-soft);
-  border-radius: 1.5rem;
+  border: 1px solid var(--border-soft);
   padding: 0;
-  max-width: min(92vw, 46rem);
   width: 100%;
+  max-width: min(94vw, 46rem);
   max-height: 90dvh;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-elevated);
   margin: auto;
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 240ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+dialog.lingolo-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  dialog.lingolo-dialog[open] {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
 }
 
 dialog.lingolo-dialog::backdrop {
-  background-color: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(6px);
+  background-color: rgba(9, 13, 22, 0);
+  backdrop-filter: blur(0px);
+  transition: display 240ms allow-discrete, overlay 240ms allow-discrete,
+    background-color 240ms ease, backdrop-filter 240ms ease;
 }
 
+dialog.lingolo-dialog[open]::backdrop {
+  background-color: rgba(9, 13, 22, 0.48);
+  backdrop-filter: blur(8px);
+}
+
+@starting-style {
+  dialog.lingolo-dialog[open]::backdrop {
+    background-color: rgba(9, 13, 22, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+/* Thumb-first Bottom Sheet behavior on mobile screens */
+@media (max-width: 639px) {
+  dialog.lingolo-dialog {
+    max-width: 100vw;
+    width: 100vw;
+    max-height: 92dvh;
+    margin: auto 0 0 0;
+    border-radius: 1.75rem 1.75rem 0 0;
+    border-bottom: none;
+    transform: translateY(100%);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  dialog.lingolo-dialog[open] {
+    transform: translateY(0);
+  }
+
+  @starting-style {
+    dialog.lingolo-dialog[open] {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
+}
+
+/* Live voice waveform bars */
 @keyframes pulseWave {
-  0%, 100% {
-    transform: scaleY(0.35);
+  0%,
+  100% {
+    transform: scaleY(0.32);
   }
   50% {
     transform: scaleY(1);
@@ -95,19 +235,37 @@ dialog.lingolo-dialog::backdrop {
 }
 
 .wave-bar {
-  animation: pulseWave 0.9s ease-in-out infinite;
+  animation: pulseWave 0.75s ease-in-out infinite;
   transform-origin: center;
 }
 
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
+/* View entry transition (fast 220ms purposeful fade-lift) */
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
-  50% {
-    transform: translateY(-6px);
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.animate-float-slow {
-  animation: floatSlow 3.6s ease-in-out infinite;
+.animate-panel-in {
+  animation: panelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Native accessibility: respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.08s !important;
+  }
+
+  dialog.lingolo-dialog {
+    transform: none !important;
+  }
 }

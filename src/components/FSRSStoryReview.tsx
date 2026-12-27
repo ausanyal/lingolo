@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Brain, BookOpen, Volume2, Sparkles, CheckCircle2 } from "lucide-react";
+import { Brain, BookOpen, Volume2, CheckCircle2 } from "lucide-react";
 import {
   AccentOption,
   FSRSCardState,
@@ -12,6 +12,7 @@ import {
 import { CURRICULUM_BY_LANGUAGE } from "@/data/curriculum";
 import { computeRetrievability, getDueCards } from "@/lib/fsrs";
 import { speakPhrase } from "@/lib/speech";
+import { playCorrectChime, playGentleNudge, playTapSound } from "@/lib/feedback";
 
 interface MicroStoryData {
   title: string;
@@ -51,7 +52,10 @@ export function FSRSStoryReview({
 
   const reviewWords = (
     trackedCards.length >= 3
-      ? trackedCards.slice(0, 4).map((c) => items.find((i) => i.id === c.itemId)).filter(Boolean)
+      ? trackedCards
+          .slice(0, 4)
+          .map((c) => items.find((i) => i.id === c.itemId))
+          .filter(Boolean)
       : items.slice(0, 4)
   ).map((item) => ({
     text: item![register].text,
@@ -60,6 +64,7 @@ export function FSRSStoryReview({
   }));
 
   async function generateStory() {
+    playTapSound();
     setLoading(true);
     setPickedOption(null);
     try {
@@ -83,34 +88,39 @@ export function FSRSStoryReview({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-panel-in">
       <div className="lingolo-card rounded-3xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-xs font-extrabold text-violet-800">
-              <Brain className="h-3.5 w-3.5" /> FSRS Memory Science Engine
+            <div
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
+              style={{ backgroundColor: "var(--brand-soft)", color: "var(--brand-ink)" }}
+            >
+              <Brain className="h-3.5 w-3.5" /> FSRS Memory Science
             </div>
-            <h2 className="mt-2 text-2xl font-black">
+            <h2 className="font-display mt-2 text-2xl font-bold tracking-tight">
               Story-Powered Spaced Repetition
             </h2>
-            <p className="mt-1 max-w-2xl text-sm opacity-75">
-              Instead of boring flashcard drills, Lingolo tracks your exact forgetting curve for each{" "}
-              <strong>{language.name}</strong> word and weaves your due words into a voiced 60-second mini-story!
+            <p
+              className="mt-1 max-w-2xl text-sm"
+              style={{ color: "var(--text-subtle)" }}
+            >
+              Lingolo tracks your forgetting curve for every <strong>{language.name}</strong> word and weaves your due words into a voiced 60-second mini-story.
             </p>
           </div>
           <button
             type="button"
             onClick={generateStory}
             disabled={loading}
-            className="btn-tactile inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-sm font-extrabold text-white"
+            className="btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold disabled:opacity-60"
           >
             <BookOpen className="h-4 w-4" />
-            {loading ? "Weaving Story..." : "Generate My Review Story"}
+            {loading ? "Weaving Story..." : "Generate Review Story"}
           </button>
         </div>
 
-        {/* FSRS Memory Cards Grid */}
-        <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Clean Bento Memory Grid */}
+        <div className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {items.slice(0, 8).map((item) => {
             const card = fsrsCards[`${language.code}:${item.id}`];
             const retention = card
@@ -121,24 +131,35 @@ export function FSRSStoryReview({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => speakPhrase({ text: item[register].text, accent })}
-                className="rounded-2xl border p-3 text-left transition hover:border-violet-400 lingolo-muted"
+                onClick={() => {
+                  playTapSound();
+                  void speakPhrase({ text: item[register].text, accent });
+                }}
+                className="btn-tactile rounded-2xl border p-3.5 text-left lingolo-muted hover:border-[var(--brand)]"
                 style={{ borderColor: "var(--border-soft)" }}
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold">{item[register].text}</span>
-                  <Volume2 className="h-3.5 w-3.5 opacity-60" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-bold">{item[register].text}</span>
+                  <Volume2 className="h-3.5 w-3.5 shrink-0 opacity-50" />
                 </div>
-                <div className="text-[11px] opacity-70">{item.englishMeaning}</div>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                <div className="text-[11px]" style={{ color: "var(--text-subtle)" }}>
+                  {item.englishMeaning}
+                </div>
+                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-violet-500 to-teal-400"
-                    style={{ width: `${Math.max(8, mastery)}%` }}
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.max(8, mastery)}%`,
+                      backgroundColor: "var(--brand)",
+                    }}
                   />
                 </div>
-                <div className="mt-1 flex justify-between text-[10px] font-bold opacity-65">
-                  <span>{card ? `Retention ${retention}%` : "New word"}</span>
-                  <span>{card ? `${card.stability}d stability` : "Ready"}</span>
+                <div
+                  className="mt-1.5 flex justify-between text-[10px] font-semibold"
+                  style={{ color: "var(--text-subtle)" }}
+                >
+                  <span>{card ? `${retention}% recall` : "New"}</span>
+                  <span>{card ? `${card.stability}d` : "Ready"}</span>
                 </div>
               </button>
             );
@@ -146,15 +167,28 @@ export function FSRSStoryReview({
         </div>
       </div>
 
+      {/* Shimmer Story Skeleton while generating */}
+      {loading && (
+        <div className="lingolo-card rounded-3xl p-6 space-y-3.5">
+          <div className="lingolo-skeleton h-6 w-56 rounded-xl" />
+          {[0, 1, 2, 3].map((n) => (
+            <div key={n} className="lingolo-skeleton h-16 w-full rounded-2xl" />
+          ))}
+        </div>
+      )}
+
       {/* Generated Interactive Voiced Mini-Story */}
-      {story && (
-        <div className="lingolo-card rounded-3xl p-6 space-y-4">
+      {story && !loading && (
+        <div className="lingolo-card rounded-3xl p-6 space-y-5 animate-panel-in">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-xs font-extrabold uppercase text-orange-600">
+              <span
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--text-subtle)" }}
+              >
                 Personalized {language.name} Mini-Story
               </span>
-              <h3 className="text-xl font-black">{story.title}</h3>
+              <h3 className="font-display text-xl font-bold">{story.title}</h3>
             </div>
             <button
               type="button"
@@ -164,9 +198,9 @@ export function FSRSStoryReview({
                   accent,
                 })
               }
-              className="btn-tactile inline-flex items-center gap-1.5 rounded-2xl bg-orange-500 px-4 py-2 text-xs font-extrabold text-white"
+              className="btn-primary inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-bold"
             >
-              <Volume2 className="h-4 w-4" /> Listen to Full Story
+              <Volume2 className="h-4 w-4" /> Listen to Story
             </button>
           </div>
 
@@ -177,31 +211,36 @@ export function FSRSStoryReview({
                 className="flex items-start justify-between gap-3 rounded-2xl lingolo-muted p-4"
               >
                 <div>
-                  <div className="text-lg font-extrabold">{line.target}</div>
+                  <div className="text-base font-bold sm:text-lg">{line.target}</div>
                   {showBridge && (
-                    <div className="text-xs font-bold text-teal-700 dark:text-teal-300">
+                    <div
+                      className="text-xs font-semibold"
+                      style={{ color: "var(--semantic-info)" }}
+                    >
                       {line.romanization}
                     </div>
                   )}
-                  <div className="mt-0.5 text-xs opacity-75">“{line.gloss}”</div>
+                  <div className="mt-0.5 text-xs" style={{ color: "var(--text-subtle)" }}>
+                    “{line.gloss}”
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => speakPhrase({ text: line.target, accent })}
-                  className="shrink-0 rounded-xl bg-white p-2 text-orange-600 shadow-sm dark:bg-slate-800"
+                  className="btn-tactile shrink-0 rounded-full lingolo-card p-2"
                   aria-label="Play story line"
                 >
-                  <Volume2 className="h-4 w-4" />
+                  <Volume2 className="h-4 w-4" style={{ color: "var(--brand)" }} />
                 </button>
               </div>
             ))}
           </div>
 
-          <div className="rounded-2xl border-2 border-violet-200 bg-violet-50/70 p-4 dark:border-violet-800 dark:bg-violet-950/30">
-            <div className="text-sm font-black">
-              <Sparkles className="mr-1 inline h-4 w-4 text-violet-600" />
-              {story.question}
-            </div>
+          <div
+            className="rounded-2xl border p-4"
+            style={{ borderColor: "var(--border-soft)" }}
+          >
+            <div className="text-sm font-bold">{story.question}</div>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {story.options.map((opt, idx) => {
                 const picked = pickedOption === idx;
@@ -212,14 +251,19 @@ export function FSRSStoryReview({
                     type="button"
                     onClick={() => {
                       setPickedOption(idx);
-                      if (isRight) onStoryCompleted(story.title);
+                      if (isRight) {
+                        playCorrectChime();
+                        onStoryCompleted(story.title);
+                      } else {
+                        playGentleNudge();
+                      }
                     }}
-                    className={`btn-tactile rounded-2xl border-2 p-3 text-left text-xs font-extrabold ${
+                    className={`btn-tactile rounded-2xl p-3 text-left text-xs font-bold ${
                       picked && isRight
-                        ? "border-emerald-500 bg-emerald-100 text-emerald-950"
+                        ? "lingolo-card ring-2 ring-emerald-500 bg-emerald-500/8"
                         : picked && !isRight
-                        ? "border-amber-400 bg-amber-100 text-amber-950"
-                        : "lingolo-card hover:border-violet-400"
+                        ? "lingolo-card ring-2 ring-amber-500 bg-amber-500/8"
+                        : "lingolo-card hover:border-[var(--brand)]"
                     }`}
                   >
                     {opt}
@@ -228,9 +272,9 @@ export function FSRSStoryReview({
               })}
             </div>
             {pickedOption === story.correctIndex && (
-              <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-black text-emerald-700 dark:text-emerald-300">
+              <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="h-4 w-4" />
-                Awesome comprehension! Your FSRS memory stability just grew stronger!
+                Memory stability updated in your FSRS schedule.
               </div>
             )}
           </div>

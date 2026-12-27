@@ -9,15 +9,16 @@ import {
   Camera,
   Globe2,
   Volume2,
+  VolumeX,
   Flame,
-  Award,
   Heart,
   Users,
   Sun,
   Moon,
-  Sparkles,
+  Monitor,
   Play,
   CheckCircle2,
+  ChevronRight,
 } from "lucide-react";
 import {
   ConversationWorld,
@@ -32,6 +33,10 @@ import { LESSON_UNITS, getUnitItems } from "@/data/curriculum";
 import { BUDDIES, loadProfiles, saveProfiles } from "@/lib/storage";
 import { reviewFSRSCard, ReviewGrade } from "@/lib/fsrs";
 import { speakPhrase } from "@/lib/speech";
+import {
+  playTapSound,
+  setSoundEffectsEnabled,
+} from "@/lib/feedback";
 import { ModalDialog } from "./ModalDialog";
 import { LessonPlayer } from "./LessonPlayer";
 import { ScriptStudio } from "./ScriptStudio";
@@ -52,7 +57,9 @@ export function LingoloApp() {
   const [activeUnit, setActiveUnit] = useState<LessonUnit | null>(null);
   const [langModalOpen, setLangModalOpen] = useState(false);
   const [parentModalOpen, setParentModalOpen] = useState(false);
-  const [themePref, setThemePref] = useState<ThemePreference>("light");
+  // Default to "system" to natively respect macOS / iOS / Android Dark Mode!
+  const [themePref, setThemePref] = useState<ThemePreference>("system");
+  const [sfxOn, setSfxOn] = useState(true);
   const [geminiEnabled, setGeminiEnabled] = useState(false);
 
   useEffect(() => {
@@ -75,8 +82,13 @@ export function LingoloApp() {
   useEffect(() => {
     if (!activeProfile) return;
     document.documentElement.dataset.learnerMode = activeProfile.mode;
-    document.documentElement.dataset.theme =
-      activeProfile.mode === "kid" ? "light" : themePref;
+    if (activeProfile.mode === "kid") {
+      document.documentElement.dataset.theme = "light";
+    } else if (themePref === "system") {
+      delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = themePref;
+    }
   }, [activeProfile, themePref]);
 
   function commitProfiles(nextProfiles: LearnerProfile[], nextActiveId: string) {
@@ -93,12 +105,34 @@ export function LingoloApp() {
     commitProfiles(next, activeProfile.id);
   }
 
+  function cycleTheme() {
+    playTapSound();
+    setThemePref((prev) =>
+      prev === "system" ? "dark" : prev === "dark" ? "light" : "system"
+    );
+  }
+
+  // Perceived-speed Bento shimmer skeleton during client hydration (zero spinner!)
   if (!hydrated || !activeProfile) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <div className="text-center">
-          <div className="text-5xl animate-float-slow">🦊</div>
-          <div className="mt-3 text-lg font-black">Opening Lingolo...</div>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <div className="mb-8 flex items-center justify-between">
+          <div className="lingolo-skeleton h-9 w-36 rounded-xl" />
+          <div className="lingolo-skeleton h-10 w-44 rounded-2xl" />
+          <div className="lingolo-skeleton h-10 w-32 rounded-2xl" />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="hidden space-y-4 lg:col-span-3 lg:block">
+            <div className="lingolo-skeleton h-64 rounded-3xl" />
+            <div className="lingolo-skeleton h-48 rounded-3xl" />
+          </div>
+          <div className="space-y-6 lg:col-span-9">
+            <div className="lingolo-skeleton h-48 rounded-3xl" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="lingolo-skeleton h-48 rounded-3xl" />
+              <div className="lingolo-skeleton h-48 rounded-3xl" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -263,131 +297,178 @@ export function LingoloApp() {
     }));
   }
 
-  const navItems: Array<{ id: NavTab; label: string; icon: React.ReactNode; badge?: string }> = [
-    { id: "learn", label: "Adventure Path", icon: <Compass className="h-5 w-5" /> },
-    { id: "worlds", label: "Voice Worlds", icon: <Mic className="h-5 w-5" />, badge: "LIVE" },
-    { id: "script", label: "Script Studio", icon: <PenTool className="h-5 w-5" /> },
-    { id: "stories", label: "FSRS Stories", icon: <Brain className="h-5 w-5" /> },
-    { id: "snap", label: "Snap & Learn", icon: <Camera className="h-5 w-5" /> },
+  const navItems: Array<{
+    id: NavTab;
+    label: string;
+    shortLabel: string;
+    icon: React.ReactNode;
+    badge?: string;
+  }> = [
+    { id: "learn", label: "Adventure Path", shortLabel: "Learn", icon: <Compass className="h-5 w-5" /> },
+    { id: "worlds", label: "Voice Worlds", shortLabel: "Voice", icon: <Mic className="h-5 w-5" />, badge: "LIVE" },
+    { id: "script", label: "Script Studio", shortLabel: "Script", icon: <PenTool className="h-5 w-5" /> },
+    { id: "stories", label: "FSRS Stories", shortLabel: "Stories", icon: <Brain className="h-5 w-5" /> },
+    { id: "snap", label: "Snap & Learn", shortLabel: "Snap", icon: <Camera className="h-5 w-5" /> },
   ];
 
+  const completedInCurrentLang = LESSON_UNITS.filter(
+    (u) => activeProfile.completedUnits[`${targetMeta.code}:${u.id}`]
+  ).length;
+
   return (
-    <div className="min-h-dvh pb-20 lg:pb-0">
-      {/* ===== TOP STICKY HEADER ===== */}
+    <div className="min-h-dvh pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
+      {/* ===== LIQUID GLASS TOP HEADER ===== */}
       <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
-        style={{
-          backgroundColor:
-            "color-mix(in srgb, var(--surface-bg) 88%, transparent)",
-          borderColor: "var(--border-soft)",
-        }}
+        className="lingolo-glass sticky top-0 z-30 border-b"
+        style={{ borderColor: "var(--border-soft)" }}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-          {/* Brand Logo */}
-          <div className="flex items-center gap-2.5">
+          {/* Minimal Brand Mark */}
+          <button
+            type="button"
+            onClick={() => {
+              playTapSound();
+              setActiveTab("learn");
+            }}
+            className="flex items-center gap-2.5 text-left"
+          >
             <img
               src="/icon.svg"
-              alt="Lingolo logo"
-              className="h-9 w-9 rounded-xl shadow-sm"
+              alt="Lingolo"
+              className="h-9 w-9 rounded-xl"
             />
             <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xl font-black tracking-tight text-orange-600">
+              <div className="flex items-center gap-2">
+                <span className="font-display text-xl font-bold tracking-tight">
                   lingolo
                 </span>
-                <span className="hidden rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-black uppercase text-teal-800 sm:inline-block">
+                <span
+                  className="hidden rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:inline-block"
+                  style={{
+                    backgroundColor: "var(--brand-soft)",
+                    color: "var(--brand-ink)",
+                  }}
+                >
                   13 Languages
                 </span>
               </div>
-              <div className="hidden text-[11px] font-semibold opacity-65 sm:block">
-                {activeProfile.mode === "kid"
-                  ? "Kid Explorer Mode"
-                  : "Adult Mastery Mode"}
-              </div>
             </div>
-          </div>
+          </button>
 
-          {/* Center: Any-to-Any Language & Accent Pill */}
+          {/* Center: Clean Language & Accent Switcher */}
           <button
             type="button"
-            onClick={() => setLangModalOpen(true)}
-            className="btn-tactile inline-flex items-center gap-2 rounded-2xl border-2 border-orange-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-900 dark:border-orange-500/60 dark:bg-slate-800 dark:text-white sm:text-sm"
+            onClick={() => {
+              playTapSound();
+              setLangModalOpen(true);
+            }}
+            className="btn-tactile lingolo-card inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold sm:text-sm"
           >
-            <Globe2 className="h-4 w-4 text-orange-500" />
+            <Globe2 className="h-4 w-4" style={{ color: "var(--brand)" }} />
             <span>
               {targetMeta.flag} {targetMeta.name}
             </span>
-            <span className="hidden rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-extrabold text-orange-700 md:inline-block">
+            <span
+              className="hidden rounded-full lingolo-muted px-2 py-0.5 text-[11px] font-semibold md:inline-block"
+              style={{ color: "var(--text-subtle)" }}
+            >
               {activeAccent.city}
             </span>
           </button>
 
-          {/* Right: Mode, Theme & Parent Pulse */}
-          <div className="flex items-center gap-2">
-            {/* Quick Kid / Adult Mode Toggle */}
+          {/* Right Controls: Mode, Sound, System Theme, Family Pulse */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                playTapSound();
                 updateActiveProfile((p) => ({
                   ...p,
                   mode: p.mode === "kid" ? "adult" : "kid",
-                }))
-              }
-              title="Toggle Kid Explorer / Adult Mastery view"
-              className="hidden rounded-2xl border px-3 py-2 text-xs font-extrabold transition hover:border-orange-400 lingolo-card md:inline-flex md:items-center md:gap-1.5"
+                }));
+              }}
+              className="btn-tactile lingolo-card hidden rounded-full px-3 py-2 text-xs font-bold md:inline-flex md:items-center md:gap-1.5"
             >
               <span>{buddy.emoji}</span>
-              <span>{activeProfile.mode === "kid" ? "Kid Mode" : "Adult Mode"}</span>
+              <span>{activeProfile.mode === "kid" ? "Kid" : "Adult"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !sfxOn;
+                setSfxOn(next);
+                setSoundEffectsEnabled(next);
+              }}
+              aria-label={sfxOn ? "Mute UI chimes" : "Enable UI chimes"}
+              title={sfxOn ? "UI chimes on" : "UI chimes muted"}
+              className="btn-tactile lingolo-card hidden rounded-full p-2 sm:inline-flex"
+            >
+              {sfxOn ? (
+                <Volume2 className="h-4 w-4 opacity-70" />
+              ) : (
+                <VolumeX className="h-4 w-4 opacity-40" />
+              )}
             </button>
 
             {activeProfile.mode === "adult" && (
               <button
                 type="button"
-                onClick={() =>
-                  setThemePref((t) => (t === "dark" ? "light" : "dark"))
-                }
-                aria-label="Toggle light or dark theme"
-                className="rounded-xl border p-2 lingolo-card"
+                onClick={cycleTheme}
+                aria-label={`Theme: ${themePref}`}
+                title={`Theme: ${themePref} (click to switch)`}
+                className="btn-tactile lingolo-card rounded-full p-2"
               >
                 {themePref === "dark" ? (
-                  <Sun className="h-4 w-4 text-amber-400" />
+                  <Moon className="h-4 w-4 opacity-80" />
+                ) : themePref === "light" ? (
+                  <Sun className="h-4 w-4 opacity-80" />
                 ) : (
-                  <Moon className="h-4 w-4 text-slate-600" />
+                  <Monitor className="h-4 w-4 opacity-80" />
                 )}
               </button>
             )}
 
             <button
               type="button"
-              onClick={() => setParentModalOpen(true)}
-              className="btn-tactile inline-flex items-center gap-1.5 rounded-2xl bg-slate-900 px-3.5 py-2 text-xs font-extrabold text-white dark:bg-orange-500"
+              onClick={() => {
+                playTapSound();
+                setParentModalOpen(true);
+              }}
+              className="btn-tactile lingolo-card inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold"
             >
-              <Users className="h-4 w-4" />
+              <Users className="h-3.5 w-3.5" style={{ color: "var(--brand)" }} />
               <span className="hidden sm:inline">{activeProfile.name}</span>
-              <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]">
-                {activeProfile.passportStamps.length} 🛂
+              <span className="rounded-full lingolo-muted px-1.5 py-0.5 text-[10px]">
+                {activeProfile.passportStamps.length}
               </span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* ===== MAIN SHELL ===== */}
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+      {/* ===== MAIN BENTO SHELL ===== */}
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12 lg:py-8">
         {/* Desktop Sidebar */}
         <aside className="hidden space-y-4 lg:col-span-3 lg:block">
-          <nav aria-label="Main navigation" className="lingolo-card space-y-1.5 rounded-3xl p-3">
+          <nav
+            aria-label="Main navigation"
+            className="lingolo-card space-y-1 rounded-3xl p-2.5"
+          >
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-extrabold transition ${
+                  onClick={() => {
+                    playTapSound();
+                    setActiveTab(item.id);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-bold transition ${
                     active
-                      ? "bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-md"
-                      : "hover:bg-orange-500/10"
+                      ? "bg-[var(--brand)] text-white"
+                      : "opacity-80 hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/5"
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -396,10 +477,10 @@ export function LingoloApp() {
                   </span>
                   {item.badge && (
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         active
                           ? "bg-white/25 text-white"
-                          : "bg-teal-100 text-teal-800"
+                          : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
                       }`}
                     >
                       {item.badge}
@@ -410,181 +491,218 @@ export function LingoloApp() {
             })}
           </nav>
 
-          {/* Travel Buddy + Fluency Pulse Mini Card */}
-          <div className="lingolo-card rounded-3xl p-4 space-y-3">
+          {/* Compact Apple-Fitness-Style Progress Bento Card */}
+          <div className="lingolo-card rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-100 text-3xl animate-float-slow">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl lingolo-muted text-2xl">
                 {buddy.emoji}
               </div>
-              <div>
-                <div className="text-sm font-black">{buddy.name}</div>
-                <div className="text-[11px] opacity-70">{buddy.tagline}</div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold">{buddy.name}</div>
+                <div className="truncate text-[11px]" style={{ color: "var(--text-subtle)" }}>
+                  {activeProfile.mode === "kid" ? "Kid Explorer" : "Adult Mastery"}
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-2xl lingolo-muted p-2.5">
-                <div className="flex items-center justify-center gap-1 text-base font-black text-orange-600">
-                  <Flame className="h-4 w-4 fill-orange-500" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl lingolo-muted p-3">
+                <div className="flex items-center gap-1 text-lg font-extrabold">
+                  <Flame className="h-4 w-4" style={{ color: "var(--brand)" }} />
                   {activeProfile.streakDays}
                 </div>
-                <div className="text-[10px] font-bold uppercase opacity-65">
+                <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-subtle)" }}>
                   Day Streak
                 </div>
               </div>
-              <div className="rounded-2xl lingolo-muted p-2.5">
-                <div className="flex items-center justify-center gap-1 text-base font-black text-emerald-600">
-                  <Heart className="h-4 w-4 fill-emerald-500" />∞
+              <div className="rounded-2xl lingolo-muted p-3">
+                <div className="flex items-center gap-1 text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
+                  <Heart className="h-4 w-4 fill-current" />∞
                 </div>
-                <div className="text-[10px] font-bold uppercase opacity-65">
-                  No Lockouts
+                <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-subtle)" }}>
+                  Zero Lockout
                 </div>
               </div>
             </div>
 
-            {/* Fluency Meter Summary */}
-            <div className="space-y-1.5 pt-1">
-              <div className="flex justify-between text-[11px] font-extrabold">
-                <span>Speaking Fluency</span>
-                <span>{activeProfile.fluencyMetrics.speaking}%</span>
+            <div className="space-y-2.5">
+              <div>
+                <div className="flex justify-between text-xs font-semibold">
+                  <span style={{ color: "var(--text-subtle)" }}>Speaking</span>
+                  <span className="font-bold">{activeProfile.fluencyMetrics.speaking}%</span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full lingolo-muted">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${activeProfile.fluencyMetrics.speaking}%`,
+                      backgroundColor: "var(--brand)",
+                    }}
+                  />
+                </div>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full lingolo-muted">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-orange-500 to-teal-400"
-                  style={{ width: `${activeProfile.fluencyMetrics.speaking}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-[11px] font-extrabold">
-                <span>Script Literacy</span>
-                <span>{activeProfile.fluencyMetrics.scriptLiteracy}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full lingolo-muted">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-sky-500 to-violet-500"
-                  style={{
-                    width: `${activeProfile.fluencyMetrics.scriptLiteracy}%`,
-                  }}
-                />
+              <div>
+                <div className="flex justify-between text-xs font-semibold">
+                  <span style={{ color: "var(--text-subtle)" }}>Script Literacy</span>
+                  <span className="font-bold">{activeProfile.fluencyMetrics.scriptLiteracy}%</span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full lingolo-muted">
+                  <div
+                    className="h-full rounded-full bg-teal-500 transition-all duration-300"
+                    style={{
+                      width: `${activeProfile.fluencyMetrics.scriptLiteracy}%`,
+                    }}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* AI Engine Status */}
-            <div className="rounded-2xl bg-slate-900/5 px-3 py-2 text-[11px] font-bold dark:bg-white/5">
-              {geminiEnabled ? (
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  ● Gemini AI Live (TTS + Voice + Vision)
-                </span>
-              ) : (
-                <span className="opacity-75">
-                  ● Instant Voice Mode (Add GEMINI_API_KEY in .env.local for Live WebRTC)
-                </span>
-              )}
+            <div
+              className="flex items-center gap-2 border-t pt-3 text-[11px] font-semibold"
+              style={{ borderColor: "var(--border-soft)", color: "var(--text-subtle)" }}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  geminiEnabled ? "bg-emerald-500" : "bg-amber-400"
+                }`}
+              />
+              {geminiEnabled
+                ? "Gemini Live AI Active"
+                : "Instant Browser Voice Mode"}
             </div>
           </div>
         </aside>
 
         {/* Main Content Workspace */}
         <main className="lg:col-span-9 space-y-6">
-          {/* ===== TAB 1: ADVENTURE PATH ===== */}
+          {/* ===== TAB 1: ADVENTURE PATH (REFINED BENTO GRID) ===== */}
           {activeTab === "learn" && (
-            <div className="space-y-6">
-              {/* Language Hero Banner */}
-              <div
-                className={`relative overflow-hidden rounded-3xl bg-gradient-to-r ${targetMeta.heroGradient} p-6 text-white shadow-lg`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold backdrop-blur-sm">
+            <div className="space-y-6 animate-panel-in">
+              {/* Calm, High-Craft Hero Bento Card */}
+              <div className="lingolo-card relative overflow-hidden rounded-3xl p-6 sm:p-8">
+                {/* Subtle accent top hairline instead of screaming full gradient */}
+                <div
+                  className="absolute inset-x-0 top-0 h-1"
+                  style={{ backgroundColor: targetMeta.accentColor }}
+                />
+
+                <div className="flex flex-wrap items-start justify-between gap-6">
+                  <div className="space-y-2 max-w-xl">
+                    <div className="inline-flex flex-wrap items-center gap-2 text-xs font-semibold" style={{ color: "var(--text-subtle)" }}>
                       <span>
                         {nativeMeta.flag} {nativeMeta.name} → {targetMeta.flag}{" "}
                         {targetMeta.name}
                       </span>
-                      <span>•</span>
+                      <span>·</span>
                       <span>{activeAccent.label}</span>
+                      <span>·</span>
+                      <span>
+                        {completedInCurrentLang}/{LESSON_UNITS.length} units
+                      </span>
                     </div>
-                    <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
+                    <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                       {targetMeta.greeting}{" "}
-                      <span className="text-lg font-bold text-white/85">
-                        ({targetMeta.greetingRomanized})
+                      <span
+                        className="text-lg font-semibold sm:text-xl"
+                        style={{ color: "var(--text-subtle)" }}
+                      >
+                        {targetMeta.greetingRomanized}
                       </span>
                     </h1>
-                    <p className="max-w-xl text-sm font-medium text-white/95">
+                    <p
+                      className="text-sm leading-relaxed"
+                      style={{ color: "var(--text-subtle)" }}
+                    >
                       {cognateTip}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() =>
-                        speakPhrase({
+                      onClick={() => {
+                        playTapSound();
+                        void speakPhrase({
                           text: targetMeta.greeting,
                           accent: activeAccent,
-                        })
-                      }
-                      className="btn-tactile inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-black text-slate-900"
+                        });
+                      }}
+                      className="btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold"
                     >
-                      <Volume2 className="h-4 w-4 text-orange-600" />
-                      Hear Greeting
+                      <Volume2 className="h-4 w-4" />
+                      Hear {activeAccent.city}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setLangModalOpen(true)}
-                      className="btn-tactile rounded-2xl bg-black/20 px-4 py-3 text-sm font-extrabold text-white backdrop-blur-sm hover:bg-black/30"
+                      onClick={() => {
+                        playTapSound();
+                        setLangModalOpen(true);
+                      }}
+                      className="btn-tactile rounded-2xl lingolo-muted px-4 py-3 text-sm font-bold"
                     >
-                      Switch Language / Accent
+                      Switch Accent
                     </button>
                   </div>
                 </div>
 
-                {/* Everyday vs Formal Quick Bar */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-black/15 px-4 py-2.5 text-xs backdrop-blur-sm">
-                  <span className="font-semibold text-white/95">
-                    💡 {targetMeta.registerNote}
-                  </span>
-                  <div className="inline-flex rounded-full bg-black/20 p-0.5 font-extrabold">
-                    {(["everyday", "formal"] as RegisterMode[]).map((reg) => (
-                      <button
-                        key={reg}
-                        type="button"
-                        onClick={() =>
-                          updateActiveProfile((p) => ({ ...p, register: reg }))
-                        }
-                        className={`rounded-full px-3 py-1 transition ${
-                          activeProfile.register === reg
-                            ? "bg-white text-slate-900"
-                            : "text-white/85 hover:text-white"
-                        }`}
-                      >
-                        {reg === "everyday" ? "Everyday Spoken" : "Polite Formal"}
-                      </button>
-                    ))}
+                {/* Clean Register + Phonetic Bridge Controls Row */}
+                <div
+                  className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-xs"
+                  style={{ borderColor: "var(--border-soft)" }}
+                >
+                  <p className="max-w-lg" style={{ color: "var(--text-subtle)" }}>
+                    {targetMeta.registerNote}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-full p-0.5 lingolo-muted font-bold">
+                      {(["everyday", "formal"] as RegisterMode[]).map((reg) => (
+                        <button
+                          key={reg}
+                          type="button"
+                          onClick={() => {
+                            playTapSound();
+                            updateActiveProfile((p) => ({ ...p, register: reg }));
+                          }}
+                          className={`rounded-full px-3 py-1 transition ${
+                            activeProfile.register === reg
+                              ? "lingolo-card shadow-xs"
+                              : "opacity-65 hover:opacity-100"
+                          }`}
+                        >
+                          {reg === "everyday" ? "Everyday" : "Formal"}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTapSound();
+                        updateActiveProfile((p) => ({
+                          ...p,
+                          showPhoneticBridge: !p.showPhoneticBridge,
+                        }));
+                      }}
+                      className="btn-tactile rounded-full lingolo-muted px-3 py-1.5 font-bold"
+                    >
+                      {activeProfile.showPhoneticBridge
+                        ? "Phonetics: On"
+                        : "Pure Script"}
+                    </button>
                   </div>
                 </div>
               </div>
 
-              {/* Winding Immersion Adventure Path */}
+              {/* Adventure Units Bento Grid */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-black sm:text-xl">
+                  <h2 className="font-display text-lg font-bold tracking-tight sm:text-xl">
                     {activeProfile.mode === "kid"
-                      ? `🗺️ ${activeProfile.name}'s ${targetMeta.name} Adventure Map`
-                      : `🎯 ${targetMeta.name} Immersion Units`}
+                      ? `${activeProfile.name}'s ${targetMeta.name} Adventure`
+                      : `${targetMeta.name} Immersion Units`}
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateActiveProfile((p) => ({
-                        ...p,
-                        showPhoneticBridge: !p.showPhoneticBridge,
-                      }))
-                    }
-                    className="rounded-full border px-3 py-1 text-xs font-extrabold lingolo-card"
-                  >
-                    {activeProfile.showPhoneticBridge
-                      ? "🔤 Phonetic Bridge: ON"
-                      : "✨ Pure Script Mode"}
-                  </button>
+                  <span className="text-xs font-semibold" style={{ color: "var(--text-subtle)" }}>
+                    Tap any chip to hear native pronunciation
+                  </span>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -596,28 +714,29 @@ export function LingoloApp() {
                     return (
                       <div
                         key={unit.id}
-                        className={`lingolo-card group relative flex flex-col justify-between overflow-hidden rounded-3xl p-5 transition hover:border-orange-400 ${
-                          done ? "ring-2 ring-emerald-400/60" : ""
-                        }`}
+                        className="lingolo-card flex flex-col justify-between rounded-3xl p-6 transition hover:border-slate-300 dark:hover:border-slate-600"
                       >
                         <div>
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-100 to-amber-100 text-3xl shadow-sm">
+                            <div className="flex items-center gap-3.5">
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl lingolo-muted text-2xl">
                                 {unit.passportStampEmoji}
                               </div>
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[11px] font-black uppercase tracking-wider text-orange-600">
+                                  <span
+                                    className="text-[11px] font-bold uppercase tracking-wider"
+                                    style={{ color: "var(--brand)" }}
+                                  >
                                     Unit {unit.number}
                                   </span>
                                   {done && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
-                                      <CheckCircle2 className="h-3 w-3" /> Stamped!
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                      <CheckCircle2 className="h-3 w-3" /> Complete
                                     </span>
                                   )}
                                 </div>
-                                <h3 className="text-lg font-black">
+                                <h3 className="font-display text-lg font-bold tracking-tight">
                                   {activeProfile.mode === "kid"
                                     ? unit.kidTitle
                                     : unit.title}
@@ -626,43 +745,60 @@ export function LingoloApp() {
                             </div>
                           </div>
 
-                          <p className="mt-2.5 text-xs font-medium opacity-75">
+                          <p
+                            className="mt-3 text-xs leading-relaxed"
+                            style={{ color: "var(--text-subtle)" }}
+                          >
                             {unit.subtitle}
                           </p>
 
-                          {/* Tap-to-preview chips (speaks in regional accent!) */}
-                          <div className="mt-3.5 flex flex-wrap gap-1.5">
+                          {/* Crisp Tap-to-Hear Vocabulary Chips */}
+                          <div className="mt-4 flex flex-wrap gap-1.5">
                             {unitItems.map((item) => (
                               <button
                                 key={item.id}
                                 type="button"
-                                onClick={() =>
-                                  speakPhrase({
+                                onClick={() => {
+                                  playTapSound();
+                                  void speakPhrase({
                                     text: item[activeProfile.register].text,
                                     accent: activeAccent,
-                                  })
-                                }
-                                className="inline-flex items-center gap-1 rounded-full lingolo-muted px-2.5 py-1 text-xs font-bold transition hover:bg-orange-100 hover:text-orange-800"
+                                  });
+                                }}
+                                className="btn-tactile inline-flex items-center gap-1 rounded-full lingolo-muted px-3 py-1 text-xs font-semibold hover:text-[var(--brand)]"
                                 title={`Hear "${item.englishMeaning}" in ${activeAccent.label}`}
                               >
-                                <Volume2 className="h-3 w-3 text-orange-500" />
+                                <Volume2 className="h-3 w-3 opacity-55" />
                                 {item[activeProfile.register].text}
                               </button>
                             ))}
                           </div>
                         </div>
 
-                        <div className="mt-5 flex items-center justify-between gap-3">
-                          <span className="text-[11px] font-bold opacity-60">
-                            Scene • Ear • Speak • Build
+                        <div
+                          className="mt-6 flex items-center justify-between gap-3 border-t pt-4"
+                          style={{ borderColor: "var(--border-soft)" }}
+                        >
+                          <span
+                            className="text-[11px] font-semibold"
+                            style={{ color: "var(--text-subtle)" }}
+                          >
+                            Scene · Ear · Speak · Build
                           </span>
                           <button
                             type="button"
-                            onClick={() => setActiveUnit(unit)}
-                            className="btn-tactile inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 px-5 py-2.5 text-xs font-black text-white"
+                            onClick={() => {
+                              playTapSound();
+                              setActiveUnit(unit);
+                            }}
+                            className={
+                              done
+                                ? "btn-tactile inline-flex items-center gap-1.5 rounded-2xl lingolo-muted px-4 py-2 text-xs font-bold"
+                                : "btn-primary inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-bold"
+                            }
                           >
-                            <Play className="h-3.5 w-3.5 fill-white" />
-                            {done ? "Replay Quest" : "Start Immersion"}
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                            {done ? "Replay" : "Start"}
                           </button>
                         </div>
                       </div>
@@ -671,44 +807,94 @@ export function LingoloApp() {
                 </div>
               </div>
 
-              {/* Quick Launch Cards to What Duolingo Doesn't Have */}
-              <div className="grid gap-3 sm:grid-cols-3">
+              {/* Restrained Bento Quick-Access Cards (Monochrome surface + Crisp Accent Icon) */}
+              <div className="grid gap-4 sm:grid-cols-3">
                 <button
                   type="button"
-                  onClick={() => setActiveTab("worlds")}
-                  className="btn-tactile rounded-3xl bg-gradient-to-br from-teal-500 to-emerald-600 p-4 text-left text-white"
+                  onClick={() => {
+                    playTapSound();
+                    setActiveTab("worlds");
+                  }}
+                  className="btn-tactile lingolo-card group flex flex-col justify-between rounded-3xl p-5 text-left"
                 >
-                  <div className="text-2xl">🎙️</div>
-                  <div className="mt-1.5 font-black">Live Voice Worlds</div>
-                  <p className="mt-0.5 text-xs text-white/90">
-                    Talk naturally with local characters in {activeAccent.city} — never freeze!
-                  </p>
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                        <Mic className="h-5 w-5" />
+                      </span>
+                      <ChevronRight className="h-4 w-4 opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+                    </div>
+                    <div className="font-display mt-3.5 font-bold">Voice Worlds</div>
+                    <p
+                      className="mt-1 text-xs leading-relaxed"
+                      style={{ color: "var(--text-subtle)" }}
+                    >
+                      Live roleplay with local characters in {activeAccent.city}.
+                    </p>
+                  </div>
                 </button>
+
                 <button
                   type="button"
-                  onClick={() => setActiveTab("script")}
-                  className="btn-tactile rounded-3xl bg-gradient-to-br from-violet-600 to-indigo-600 p-4 text-left text-white"
+                  onClick={() => {
+                    playTapSound();
+                    setActiveTab("script");
+                  }}
+                  className="btn-tactile lingolo-card group flex flex-col justify-between rounded-3xl p-5 text-left"
                 >
-                  <div className="text-2xl">🧩</div>
-                  <div className="mt-1.5 font-black">{targetMeta.scriptName} Lab</div>
-                  <p className="mt-0.5 text-xs text-white/90">
-                    {targetMeta.scriptFamily === "hanzi"
-                      ? "4-tone curves, visual radical stories & stroke tracing!"
-                      : targetMeta.scriptFamily === "latin"
-                      ? "Mouth-position phoneme coaching & accent lab!"
-                      : "Snap consonants + matras like Lego & trace glyphs!"}
-                  </p>
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-500/12 text-violet-600 dark:text-violet-400">
+                        <PenTool className="h-5 w-5" />
+                      </span>
+                      <ChevronRight className="h-4 w-4 opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+                    </div>
+                    <div className="font-display mt-3.5 font-bold">
+                      {targetMeta.scriptName} Lab
+                    </div>
+                    <p
+                      className="mt-1 text-xs leading-relaxed"
+                      style={{ color: "var(--text-subtle)" }}
+                    >
+                      {targetMeta.scriptFamily === "hanzi"
+                        ? "4-tone curves, visual radical stories & stroke tracing."
+                        : targetMeta.scriptFamily === "latin"
+                        ? "Mouth-position phoneme coaching & accent lab."
+                        : "Snap consonants + matras like Lego & trace glyphs."}
+                    </p>
+                  </div>
                 </button>
+
                 <button
                   type="button"
-                  onClick={() => setActiveTab("snap")}
-                  className="btn-tactile rounded-3xl bg-gradient-to-br from-amber-500 to-orange-600 p-4 text-left text-white"
+                  onClick={() => {
+                    playTapSound();
+                    setActiveTab("snap");
+                  }}
+                  className="btn-tactile lingolo-card group flex flex-col justify-between rounded-3xl p-5 text-left"
                 >
-                  <div className="text-2xl">📸</div>
-                  <div className="mt-1.5 font-black">Snap & Learn Camera</div>
-                  <p className="mt-0.5 text-xs text-white/90">
-                    Point at anything in your home to learn it in {targetMeta.name}!
-                  </p>
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span
+                        className="flex h-10 w-10 items-center justify-center rounded-2xl"
+                        style={{
+                          backgroundColor: "var(--brand-soft)",
+                          color: "var(--brand)",
+                        }}
+                      >
+                        <Camera className="h-5 w-5" />
+                      </span>
+                      <ChevronRight className="h-4 w-4 opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+                    </div>
+                    <div className="font-display mt-3.5 font-bold">Snap & Learn</div>
+                    <p
+                      className="mt-1 text-xs leading-relaxed"
+                      style={{ color: "var(--text-subtle)" }}
+                    >
+                      Photograph objects around home to learn them in{" "}
+                      {targetMeta.name}.
+                    </p>
+                  </div>
                 </button>
               </div>
             </div>
@@ -804,15 +990,11 @@ export function LingoloApp() {
         </main>
       </div>
 
-      {/* ===== MOBILE / IPAD BOTTOM NAVIGATION ===== */}
+      {/* ===== THUMB-FIRST LIQUID GLASS MOBILE BOTTOM BAR (SAFE-AREA AWARE) ===== */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t px-2 py-2 backdrop-blur-md lg:hidden"
-        style={{
-          backgroundColor:
-            "color-mix(in srgb, var(--surface-card) 94%, transparent)",
-          borderColor: "var(--border-soft)",
-        }}
+        className="lingolo-glass fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] lg:hidden"
+        style={{ borderColor: "var(--border-soft)" }}
       >
         {navItems.map((item) => {
           const active = activeTab === item.id;
@@ -820,19 +1002,30 @@ export function LingoloApp() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center rounded-2xl px-2.5 py-1.5 text-[10px] font-extrabold transition ${
-                active ? "bg-orange-500 text-white" : "opacity-70"
+              onClick={() => {
+                playTapSound();
+                setActiveTab(item.id);
+              }}
+              className={`flex min-w-14 flex-col items-center rounded-2xl px-2.5 py-1.5 text-[10px] font-bold transition ${
+                active
+                  ? "text-[var(--brand)]"
+                  : "opacity-60 hover:opacity-100"
               }`}
             >
-              {item.icon}
-              <span className="mt-0.5">{item.label.split(" ")[0]}</span>
+              <span
+                className={`rounded-full px-3 py-1 transition ${
+                  active ? "bg-[var(--brand-soft)]" : ""
+                }`}
+              >
+                {item.icon}
+              </span>
+              <span className="mt-0.5">{item.shortLabel}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* ===== ACTIVE LESSON MODAL ===== */}
+      {/* ===== ACTIVE LESSON MODAL / SHEET ===== */}
       <ModalDialog
         open={Boolean(activeUnit)}
         onClose={() => setActiveUnit(null)}
@@ -868,7 +1061,7 @@ export function LingoloApp() {
         )}
       </ModalDialog>
 
-      {/* ===== ANY-TO-ANY LANGUAGE & ACCENT MODAL ===== */}
+      {/* ===== ANY-TO-ANY LANGUAGE & ACCENT BOTTOM SHEET ===== */}
       <LanguageMatrixModal
         open={langModalOpen}
         onClose={() => setLangModalOpen(false)}
@@ -892,7 +1085,7 @@ export function LingoloApp() {
         }
       />
 
-      {/* ===== FAMILY PROFILES & PARENT PULSE MODAL ===== */}
+      {/* ===== FAMILY PROFILES & PARENT PULSE BOTTOM SHEET ===== */}
       <ParentPulseModal
         open={parentModalOpen}
         onClose={() => setParentModalOpen(false)}

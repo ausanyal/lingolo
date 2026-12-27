@@ -13,9 +13,11 @@ interface ModalDialogProps {
 }
 
 /**
- * Accessible native <dialog> modal using Modern Web Guidance:
- * - Uses closedby="any" + showModal() for native light-dismiss & Esc handling
- * - Includes Safari fallback light-dismiss check when closedBy is unsupported
+ * Accessible native <dialog> that renders as:
+ * - A centered Liquid-Glass modal on desktop/tablet
+ * - A thumb-first slide-up Bottom Sheet with drag handle & safe-area insets on mobile
+ * Uses Modern Web Guidance: closedby="any", showModal(), @starting-style top-layer animation,
+ * and Safari backdrop light-dismiss fallback.
  */
 export function ModalDialog({
   open,
@@ -82,17 +84,25 @@ export function ModalDialog({
       {...dialogProps}
     >
       <div className="flex max-h-[90dvh] flex-col">
+        {/* Mobile bottom-sheet drag indicator pill */}
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true">
+          <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+        </div>
+
         <div
-          className="flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-6"
+          className="flex items-start justify-between gap-4 border-b px-5 py-3.5 sm:px-6 sm:py-4"
           style={{ borderColor: "var(--border-soft)" }}
         >
-          <div>
-            <h2 id={titleId} className="text-lg font-extrabold sm:text-xl">
+          <div className="min-w-0">
+            <h2
+              id={titleId}
+              className="font-display truncate text-lg font-bold tracking-tight sm:text-xl"
+            >
               {title}
             </h2>
             {subtitle && (
               <p
-                className="mt-0.5 text-sm"
+                className="mt-0.5 text-xs sm:text-sm"
                 style={{ color: "var(--text-subtle)" }}
               >
                 {subtitle}
@@ -103,7 +113,7 @@ export function ModalDialog({
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Close dialog"
-            className="rounded-xl p-2 transition hover:bg-black/5 dark:hover:bg-white/10"
+            className="shrink-0 rounded-full p-2 transition hover:bg-black/5 dark:hover:bg-white/10"
           >
             <X className="h-5 w-5" />
           </button>
