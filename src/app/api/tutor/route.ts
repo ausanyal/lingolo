@@ -128,15 +128,17 @@ export async function POST(req: NextRequest) {
 
     // Smart local interactive fallback
     const items = CURRICULUM_BY_LANGUAGE[targetMeta.code];
-    const turns = (body.history?.length || 0) + 1;
+    const userTurns =
+      (body.history?.filter((m) => m.role === "user").length || 0);
     const delicious = items.find((i) => i.conceptId === "delicious")?.[body.register];
     const thanks = items.find((i) => i.conceptId === "thank_you")?.[body.register];
     const letsGo = items.find((i) => i.conceptId === "lets_go")?.[body.register];
     const howMuch = items.find((i) => i.conceptId === "how_much")?.[body.register];
 
-    const progress = Math.min(100, turns * 34);
+    const progress =
+      userTurns >= 3 ? 100 : userTurns === 2 ? 75 : 45;
     const reply =
-      turns >= 3
+      userTurns >= 3
         ? `${delicious?.text || targetMeta.greeting} ${thanks?.text || ""} ${letsGo?.text || ""}`
         : `${delicious?.sentence || targetMeta.greeting} ${howMuch?.text || ""}`;
 
@@ -144,13 +146,13 @@ export async function POST(req: NextRequest) {
       aiPowered: false,
       reply,
       romanization:
-        turns >= 3
+        userTurns >= 3
           ? `${delicious?.romanization || ""} • ${thanks?.romanization || ""}`
           : `${delicious?.sentenceRomanization || targetMeta.greetingRomanized}`,
       translation:
-        turns >= 3
+        userTurns >= 3
           ? `Wonderful job! Thank you so much — you completed the ${body.worldTitle} mission!`
-          : `Awesome! You sounded so natural in ${targetMeta.name}! Want to try one more phrase?`,
+          : `Awesome! You sounded so natural in ${targetMeta.name}! Try one more reply to earn your Passport Stamp!`,
       coachTip:
         body.learnerMode === "kid"
           ? `Super star speaking! Tap the speaker icon to echo ${body.characterName}'s ${targetMeta.name} melody!`

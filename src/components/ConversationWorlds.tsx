@@ -73,6 +73,16 @@ export function ConversationWorlds({
   // Voice mic for turn-based chat
   const [isListeningMic, setIsListeningMic] = useState(false);
   const micRef = useRef<SpeechListenHandle | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTo({
+        top: chatScrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [messages, stampClaimed]);
 
   // Real-time Gemini Live WebRTC state
   const liveClientRef = useRef<GeminiLiveWebRTCClient | null>(null);
@@ -392,7 +402,7 @@ export function ConversationWorlds({
         )}
 
         {/* Chat Stream */}
-        <div className="max-h-96 space-y-3 overflow-y-auto p-5">
+        <div ref={chatScrollRef} className="max-h-96 space-y-3 overflow-y-auto p-5 pb-6">
           {messages.map((msg) => {
             const isUser = msg.role === "user";
             return (

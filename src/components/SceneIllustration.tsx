@@ -172,10 +172,10 @@ export function InteractiveRoomScene({
   labels,
 }: InteractiveRoomSceneProps) {
   const hotspots = [
-    { id: "suitcase", x: "14%", y: "62%", visual: "suitcase" },
-    { id: "dress", x: "42%", y: "34%", visual: "dress" },
-    { id: "wallet", x: "72%", y: "44%", visual: "wallet" },
-    { id: "keys", x: "70%", y: "68%", visual: "keys" },
+    { id: "suitcase", x: "15%", y: "64%", visual: "suitcase" },
+    { id: "dress", x: "42%", y: "36%", visual: "dress" },
+    { id: "wallet", x: "66%", y: "38%", visual: "wallet" },
+    { id: "keys", x: "84%", y: "66%", visual: "keys" },
   ];
 
   return (
