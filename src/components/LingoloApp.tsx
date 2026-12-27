@@ -26,6 +26,7 @@ import {
   LearnerProfile,
   LessonUnit,
   RegisterMode,
+  SpeechSpeed,
   ThemePreference,
   VoiceGender,
 } from "@/types/lingolo";
@@ -631,6 +632,7 @@ export function LingoloApp() {
                           text: targetMeta.greeting,
                           accent: activeAccent,
                           gender: activeProfile.voiceGender,
+                          speed: activeProfile.speechSpeed,
                         });
                       }}
                       className="btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold"
@@ -672,6 +674,7 @@ export function LingoloApp() {
                               text: targetMeta.greeting,
                               accent: activeAccent,
                               gender: g,
+                              speed: activeProfile.speechSpeed,
                             });
                           }}
                           className={`rounded-full px-3 py-1 transition ${
@@ -681,6 +684,40 @@ export function LingoloApp() {
                           }`}
                         >
                           {g === "female" ? "Female" : "Male"}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="inline-flex rounded-full p-0.5 lingolo-muted font-bold">
+                      {(
+                        [
+                          { id: "slow", label: "Slow" },
+                          { id: "learner", label: "Clear" },
+                          { id: "native", label: "Native" },
+                        ] as Array<{ id: SpeechSpeed; label: string }>
+                      ).map((sp) => (
+                        <button
+                          key={sp.id}
+                          type="button"
+                          onClick={() => {
+                            playTapSound();
+                            updateActiveProfile((p) => ({
+                              ...p,
+                              speechSpeed: sp.id,
+                            }));
+                            void speakPhrase({
+                              text: targetMeta.greeting,
+                              accent: activeAccent,
+                              gender: activeProfile.voiceGender,
+                              speed: sp.id,
+                            });
+                          }}
+                          className={`rounded-full px-2.5 py-1 transition ${
+                            activeProfile.speechSpeed === sp.id
+                              ? "lingolo-card shadow-xs"
+                              : "opacity-65 hover:opacity-100"
+                          }`}
+                        >
+                          {sp.label}
                         </button>
                       ))}
                     </div>
@@ -794,6 +831,7 @@ export function LingoloApp() {
                                     text: item[activeProfile.register].text,
                                     accent: activeAccent,
                                     gender: activeProfile.voiceGender,
+                                    speed: activeProfile.speechSpeed,
                                   });
                                 }}
                                 className="btn-tactile inline-flex items-center gap-1 rounded-full lingolo-muted px-3 py-1 text-xs font-semibold hover:text-[var(--brand)]"
@@ -938,6 +976,7 @@ export function LingoloApp() {
               nativeLanguage={nativeMeta}
               accent={activeAccent}
               voiceGender={activeProfile.voiceGender}
+              speechSpeed={activeProfile.speechSpeed}
               learnerMode={activeProfile.mode}
               register={activeProfile.register}
               showBridge={activeProfile.showPhoneticBridge}
@@ -952,6 +991,7 @@ export function LingoloApp() {
               language={targetMeta}
               accent={activeAccent}
               voiceGender={activeProfile.voiceGender}
+              speechSpeed={activeProfile.speechSpeed}
               tracedGlyphs={activeProfile.tracedGlyphs}
               onGlyphTraced={handleGlyphTraced}
             />
@@ -964,6 +1004,7 @@ export function LingoloApp() {
               nativeLanguage={nativeMeta}
               accent={activeAccent}
               voiceGender={activeProfile.voiceGender}
+              speechSpeed={activeProfile.speechSpeed}
               learnerMode={activeProfile.mode}
               register={activeProfile.register}
               showBridge={activeProfile.showPhoneticBridge}
@@ -998,6 +1039,7 @@ export function LingoloApp() {
               nativeLanguage={nativeMeta}
               accent={activeAccent}
               voiceGender={activeProfile.voiceGender}
+              speechSpeed={activeProfile.speechSpeed}
               learnerMode={activeProfile.mode}
               register={activeProfile.register}
               showBridge={activeProfile.showPhoneticBridge}
@@ -1084,8 +1126,12 @@ export function LingoloApp() {
             nativeLanguage={nativeMeta}
             accent={activeAccent}
             voiceGender={activeProfile.voiceGender}
+            speechSpeed={activeProfile.speechSpeed}
             onChangeVoiceGender={(g) =>
               updateActiveProfile((p) => ({ ...p, voiceGender: g }))
+            }
+            onChangeSpeechSpeed={(sp) =>
+              updateActiveProfile((p) => ({ ...p, speechSpeed: sp }))
             }
             register={activeProfile.register}
             onToggleRegister={(r) =>
@@ -1108,6 +1154,7 @@ export function LingoloApp() {
         targetLanguage={activeProfile.targetLanguage}
         selectedAccentId={activeAccent.id}
         voiceGender={activeProfile.voiceGender}
+        speechSpeed={activeProfile.speechSpeed}
         onSelectVoiceGender={(g) =>
           updateActiveProfile((p) => ({ ...p, voiceGender: g }))
         }

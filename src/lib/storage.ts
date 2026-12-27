@@ -25,6 +25,7 @@ export function createProfile(params: {
     accentByLanguage: {},
     register: "everyday",
     voiceGender: "female",
+    speechSpeed: "learner",
     showPhoneticBridge: true,
     bridgeFadeLevel: 0,
     streakDays: 1,
@@ -109,6 +110,7 @@ export function loadProfiles(): {
         const normalized = parsed.map((p) => ({
           ...p,
           voiceGender: p.voiceGender || "female",
+          speechSpeed: p.speechSpeed || "learner",
         }));
         const activeId =
           normalized.find((p) => p.id === activeRaw)?.id ?? normalized[0].id;

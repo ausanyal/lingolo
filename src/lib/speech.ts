@@ -1,4 +1,4 @@
-import { AccentOption, VoiceGender } from "@/types/lingolo";
+import { AccentOption, SpeechSpeed, VoiceGender } from "@/types/lingolo";
 
 const clientAudioCache = new Map<string, string>(); // key -> objectURL
 let activeAudio: HTMLAudioElement | null = null;
@@ -228,7 +228,7 @@ async function speakWithBrowserFallback(
   text: string,
   bcp47: string,
   gender: VoiceGender,
-  slow: boolean
+  speed: SpeechSpeed
 ): Promise<void> {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const voices = await loadBrowserVoices();
@@ -239,8 +239,7 @@ async function speakWithBrowserFallback(
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = chosen?.lang || bcp47;
     if (chosen) utterance.voice = chosen;
-    utterance.rate = slow ? 0.76 : 0.94;
-    // Keep pitch natural (1.0) when a gender-matched voice is found; gentle subtle shift only if single voice exists
+    utterance.rate = speed === "slow" ? 0.68 : speed === "native" ? 0.95 : 0.82;
     utterance.pitch = 1.0;
 
     utterance.onend = () => resolve();
@@ -269,6 +268,7 @@ export async function speakPhrase(options: {
   text: string;
   accent: AccentOption;
   gender?: VoiceGender;
+  speed?: SpeechSpeed;
   slow?: boolean;
   preferAi?: boolean;
 }): Promise<"gemini" | "cloud-tts" | "browser"> {
@@ -276,13 +276,15 @@ export async function speakPhrase(options: {
     text,
     accent,
     gender = "female",
+    speed = "learner",
     slow = false,
     preferAi = true,
   } = options;
   stopSpeaking();
 
+  const effectiveSpeed: SpeechSpeed = slow ? "slow" : speed;
   const voiceSpec = gender === "male" ? accent.maleVoice : accent.femaleVoice;
-  const cacheKey = `${accent.id}|${gender}|${slow ? "slow" : "normal"}|${text}`;
+  const cacheKey = `${accent.id}|${gender}|${effectiveSpeed}|${text}`;
   const cachedUrl = clientAudioCache.get(cacheKey);
   if (cachedUrl) {
     await playObjectUrl(cachedUrl);
@@ -301,6 +303,7 @@ export async function speakPhrase(options: {
           cloudVoice: voiceSpec.cloudTts,
           cloudLang: voiceSpec.cloudLang,
           gender,
+          speed: effectiveSpeed,
           slow,
         }),
       });
@@ -326,7 +329,7 @@ export async function speakPhrase(options: {
     }
   }
 
-  await speakWithBrowserFallback(text, accent.bcp47, gender, slow);
+  await speakWithBrowserFallback(text, accent.bcp47, gender, effectiveSpeed);
   return "browser";
 }
 

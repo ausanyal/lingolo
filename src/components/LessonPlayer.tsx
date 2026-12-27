@@ -20,6 +20,7 @@ import {
   LearnerMode,
   LessonUnit,
   RegisterMode,
+  SpeechSpeed,
   VocabItem,
   VoiceGender,
 } from "@/types/lingolo";
@@ -45,7 +46,9 @@ interface LessonPlayerProps {
   nativeLanguage: LanguageMeta;
   accent: AccentOption;
   voiceGender: VoiceGender;
+  speechSpeed: SpeechSpeed;
   onChangeVoiceGender: (g: VoiceGender) => void;
+  onChangeSpeechSpeed: (s: SpeechSpeed) => void;
   register: RegisterMode;
   onToggleRegister: (r: RegisterMode) => void;
   learnerMode: LearnerMode;
@@ -64,7 +67,9 @@ export function LessonPlayer({
   nativeLanguage,
   accent,
   voiceGender,
+  speechSpeed,
   onChangeVoiceGender,
+  onChangeSpeechSpeed,
   register,
   onToggleRegister,
   learnerMode,
@@ -127,10 +132,21 @@ export function LessonPlayer({
   const stageIndex = ["discover", "listen", "speak", "build", "celebrate"].indexOf(stage);
   const progressPct = Math.round(((stageIndex + 1) / 5) * 100);
 
-  async function playAudio(text: string, slow = false, genderOverride?: VoiceGender) {
+  async function playAudio(
+    text: string,
+    slow = false,
+    genderOverride?: VoiceGender,
+    speedOverride?: SpeechSpeed
+  ) {
     setIsSpeakingAudio(true);
     try {
-      await speakPhrase({ text, accent, gender: genderOverride ?? voiceGender, slow });
+      await speakPhrase({
+        text,
+        accent,
+        gender: genderOverride ?? voiceGender,
+        speed: speedOverride ?? speechSpeed,
+        slow,
+      });
     } finally {
       setIsSpeakingAudio(false);
     }
@@ -343,6 +359,32 @@ export function LessonPlayer({
                 }`}
               >
                 {g === "female" ? "Female" : "Male"}
+              </button>
+            ))}
+          </div>
+          <div className="inline-flex rounded-full p-0.5 lingolo-muted text-xs font-bold">
+            {(
+              [
+                { id: "slow", label: "Slow" },
+                { id: "learner", label: "Clear" },
+                { id: "native", label: "Native" },
+              ] as Array<{ id: SpeechSpeed; label: string }>
+            ).map((sp) => (
+              <button
+                key={sp.id}
+                type="button"
+                onClick={() => {
+                  playTapSound();
+                  onChangeSpeechSpeed(sp.id);
+                  void playAudio(activeVariant.text, false, undefined, sp.id);
+                }}
+                className={`rounded-full px-2.5 py-1 transition ${
+                  speechSpeed === sp.id
+                    ? "lingolo-card shadow-xs"
+                    : "opacity-65 hover:opacity-100"
+                }`}
+              >
+                {sp.label}
               </button>
             ))}
           </div>

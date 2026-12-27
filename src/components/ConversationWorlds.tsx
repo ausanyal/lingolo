@@ -18,6 +18,7 @@ import {
   LanguageMeta,
   LearnerMode,
   RegisterMode,
+  SpeechSpeed,
   VoiceGender,
 } from "@/types/lingolo";
 import { CONVERSATION_WORLDS } from "@/data/curriculum/worlds";
@@ -44,6 +45,7 @@ interface ConversationWorldsProps {
   nativeLanguage: LanguageMeta;
   accent: AccentOption;
   voiceGender: VoiceGender;
+  speechSpeed: SpeechSpeed;
   learnerMode: LearnerMode;
   register: RegisterMode;
   showBridge: boolean;
@@ -56,6 +58,7 @@ export function ConversationWorlds({
   nativeLanguage,
   accent,
   voiceGender,
+  speechSpeed,
   learnerMode,
   register,
   showBridge,
@@ -182,7 +185,7 @@ export function ConversationWorlds({
       const nextProgress = Math.max(missionProgress, data.missionProgress || 45);
       setMissionProgress(nextProgress);
 
-      void speakPhrase({ text: data.reply, accent, gender: voiceGender });
+      void speakPhrase({ text: data.reply, accent, gender: voiceGender, speed: speechSpeed });
 
       if (nextProgress >= 95 && !stampClaimed) {
         setStampClaimed(true);
@@ -460,7 +463,7 @@ export function ConversationWorlds({
                     {!isUser && (
                       <button
                         type="button"
-                        onClick={() => speakPhrase({ text: msg.text, accent, gender: voiceGender })}
+                        onClick={() => speakPhrase({ text: msg.text, accent, gender: voiceGender, speed: speechSpeed })}
                         aria-label="Play character voice"
                         className="shrink-0 rounded-full lingolo-card p-1.5 transition hover:scale-105"
                       >
@@ -548,7 +551,7 @@ export function ConversationWorlds({
                   key={h.text}
                   type="button"
                   onClick={() => {
-                    void speakPhrase({ text: h.text, accent, gender: voiceGender });
+                    void speakPhrase({ text: h.text, accent, gender: voiceGender, speed: speechSpeed });
                     void sendTurn(h.text);
                   }}
                   className="btn-tactile rounded-2xl lingolo-card px-3.5 py-2 text-left text-xs hover:border-[var(--brand)]"

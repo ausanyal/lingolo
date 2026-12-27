@@ -8,6 +8,7 @@ import {
   LanguageMeta,
   LearnerMode,
   RegisterMode,
+  SpeechSpeed,
   VoiceGender,
 } from "@/types/lingolo";
 import { CURRICULUM_BY_LANGUAGE } from "@/data/curriculum";
@@ -28,6 +29,7 @@ interface FSRSStoryReviewProps {
   nativeLanguage: LanguageMeta;
   accent: AccentOption;
   voiceGender: VoiceGender;
+  speechSpeed: SpeechSpeed;
   learnerMode: LearnerMode;
   register: RegisterMode;
   showBridge: boolean;
@@ -40,6 +42,7 @@ export function FSRSStoryReview({
   nativeLanguage,
   accent,
   voiceGender,
+  speechSpeed,
   learnerMode,
   register,
   showBridge,
@@ -136,7 +139,7 @@ export function FSRSStoryReview({
                 type="button"
                 onClick={() => {
                   playTapSound();
-                  void speakPhrase({ text: item[register].text, accent, gender: voiceGender });
+                  void speakPhrase({ text: item[register].text, accent, gender: voiceGender, speed: speechSpeed });
                 }}
                 className="btn-tactile rounded-2xl border p-3.5 text-left lingolo-muted hover:border-[var(--brand)]"
                 style={{ borderColor: "var(--border-soft)" }}
@@ -199,7 +202,7 @@ export function FSRSStoryReview({
                 speakPhrase({
                   text: story.lines.map((l) => l.target).join(" "),
                   accent,
-                  gender: voiceGender,
+                  gender: voiceGender, speed: speechSpeed,
                 })
               }
               className="btn-primary inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-bold"
@@ -230,7 +233,7 @@ export function FSRSStoryReview({
                 </div>
                 <button
                   type="button"
-                  onClick={() => speakPhrase({ text: line.target, accent, gender: voiceGender })}
+                  onClick={() => speakPhrase({ text: line.target, accent, gender: voiceGender, speed: speechSpeed })}
                   className="btn-tactile shrink-0 rounded-full lingolo-card p-2"
                   aria-label="Play story line"
                 >

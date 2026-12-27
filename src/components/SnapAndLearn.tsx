@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { Camera, Upload, Volume2, CheckCircle2 } from "lucide-react";
-import { AccentOption, LanguageMeta, LearnerMode, RegisterMode, VoiceGender } from "@/types/lingolo";
+import { AccentOption, LanguageMeta, LearnerMode, RegisterMode, SpeechSpeed, VoiceGender } from "@/types/lingolo";
 import { speakPhrase } from "@/lib/speech";
 import { playCorrectChime, playTapSound } from "@/lib/feedback";
 
@@ -23,6 +23,7 @@ interface SnapAndLearnProps {
   nativeLanguage: LanguageMeta;
   accent: AccentOption;
   voiceGender: VoiceGender;
+  speechSpeed: SpeechSpeed;
   learnerMode: LearnerMode;
   register: RegisterMode;
   showBridge: boolean;
@@ -43,6 +44,7 @@ export function SnapAndLearn({
   nativeLanguage,
   accent,
   voiceGender,
+  speechSpeed,
   learnerMode,
   register,
   showBridge,
@@ -77,7 +79,7 @@ export function SnapAndLearn({
       });
       const data = (await res.json()) as SnapResult;
       setResult(data);
-      void speakPhrase({ text: data.targetWord, accent, gender: voiceGender });
+      void speakPhrase({ text: data.targetWord, accent, gender: voiceGender, speed: speechSpeed });
     } finally {
       setLoading(false);
     }
@@ -232,7 +234,7 @@ export function SnapAndLearn({
                 </div>
                 <button
                   type="button"
-                  onClick={() => speakPhrase({ text: result.targetWord, accent, gender: voiceGender })}
+                  onClick={() => speakPhrase({ text: result.targetWord, accent, gender: voiceGender, speed: speechSpeed })}
                   className="btn-primary inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold"
                 >
                   <Volume2 className="h-4 w-4" /> Hear {accent.city}
@@ -264,7 +266,7 @@ export function SnapAndLearn({
                 </div>
                 <button
                   type="button"
-                  onClick={() => speakPhrase({ text: result.exampleSentence, accent, gender: voiceGender })}
+                  onClick={() => speakPhrase({ text: result.exampleSentence, accent, gender: voiceGender, speed: speechSpeed })}
                   className="btn-tactile shrink-0 rounded-2xl lingolo-card p-2.5"
                   aria-label="Play example sentence"
                 >

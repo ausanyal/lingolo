@@ -54,13 +54,14 @@ async function synthesizeWithGoogleCloudTTS(params: {
   cloudLang: string;
   cloudVoice: string;
   gender: "female" | "male";
-  slow: boolean;
+  speed: "slow" | "learner" | "native";
 }): Promise<{ data: string; mimeType: string } | null> {
   const token = await getCloudRunAccessToken();
   if (!token) return null;
 
   const ssmlGender = params.gender === "male" ? "MALE" : "FEMALE";
-  const isChirp3 = params.cloudVoice.includes("Chirp3-HD");
+  const rate =
+    params.speed === "slow" ? 0.66 : params.speed === "native" ? 0.96 : 0.82;
 
   const makeRequest = async (useNamedVoice: boolean) => {
     const voicePayload = useNamedVoice
@@ -73,10 +74,9 @@ async function synthesizeWithGoogleCloudTTS(params: {
           ssmlGender,
         };
 
-    // Chirp 3 HD voices are already ultra-natural; speakingRate is supported cleanly on Neural2/Wavenet/Chirp3
     const audioConfig: Record<string, unknown> = {
       audioEncoding: "MP3",
-      speakingRate: params.slow ? 0.78 : isChirp3 ? 0.96 : 0.95,
+      speakingRate: rate,
     };
 
     const res = await fetch(
@@ -115,6 +115,7 @@ export async function POST(req: NextRequest) {
       cloudVoice?: string;
       cloudLang?: string;
       gender?: "female" | "male";
+      speed?: "slow" | "learner" | "native";
       slow?: boolean;
     };
 
@@ -124,7 +125,11 @@ export async function POST(req: NextRequest) {
     }
 
     const gender: "female" | "male" = body.gender === "male" ? "male" : "female";
-    const slow = Boolean(body.slow);
+    const speed: "slow" | "learner" | "native" = body.slow
+      ? "slow"
+      : body.speed === "slow" || body.speed === "native"
+      ? body.speed
+      : "learner";
     const geminiVoice =
       body.geminiVoice || (gender === "male" ? "Charon" : "Aoede");
     const cloudLang = body.cloudLang || "en-US";
@@ -134,7 +139,7 @@ export async function POST(req: NextRequest) {
         ? "en-US-Chirp3-HD-Charon"
         : "en-US-Chirp3-HD-Aoede");
 
-    const cacheKey = `${gender}|${geminiVoice}|${cloudVoice}|${slow ? "slow" : "normal"}|${text}`;
+    const cacheKey = `${gender}|${geminiVoice}|${cloudVoice}|${speed}|${text}`;
     const cached = ttsCache.get(cacheKey);
     if (cached) {
       return NextResponse.json({
@@ -149,9 +154,12 @@ export async function POST(req: NextRequest) {
     // TIER 1: Gemini 3.8 Flash TTS (flagship expressive studio human voices)
     if (getGeminiApiKey()) {
       try {
-        const paceHint = slow
-          ? "spoken slowly, warmly, and clearly so a language learner can hear every syllable naturally"
-          : "spoken like a real native human friend with natural prosody, warmth, and zero robotic stiffness";
+        const paceHint =
+          speed === "slow"
+            ? "spoken very slowly, calmly, and clearly syllable by syllable for a beginner learner"
+            : speed === "native"
+            ? "spoken at a natural conversational native pace with lifelike prosody"
+            : "spoken calmly, gently, and clearly at an unhurried learner-friendly pace with natural human warmth";
         const genderHint =
           gender === "male" ? "warm male voice" : "warm female voice";
         const style = body.style
@@ -211,7 +219,7 @@ export async function POST(req: NextRequest) {
         cloudLang,
         cloudVoice,
         gender,
-        slow,
+        speed,
       });
       if (cloudAudio) {
         saveCache(cacheKey, { ...cloudAudio, engine: "cloud-tts" });

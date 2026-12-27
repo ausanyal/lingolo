@@ -35,6 +35,7 @@ export type RegisterMode = "everyday" | "formal";
 export type LearnerMode = "kid" | "adult";
 export type ThemePreference = "system" | "light" | "dark";
 export type VoiceGender = "female" | "male";
+export type SpeechSpeed = "slow" | "learner" | "native";
 export type BuddyId = "pip" | "kavi" | "luma" | "rio";
 
 export interface AccentOption {
@@ -213,6 +214,7 @@ export interface LearnerProfile {
   accentByLanguage: Partial<Record<LanguageCode, string>>;
   register: RegisterMode;
   voiceGender: VoiceGender;
+  speechSpeed: SpeechSpeed;
   showPhoneticBridge: boolean;
   bridgeFadeLevel: number; // 0 = full bridge, 1 = hover/hint only, 2 = pure native script
   streakDays: number;

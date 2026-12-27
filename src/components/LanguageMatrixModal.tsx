@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Volume2, Sparkles } from "lucide-react";
-import { LanguageCode, VoiceGender } from "@/types/lingolo";
+import { LanguageCode, SpeechSpeed, VoiceGender } from "@/types/lingolo";
 import { LANGUAGES, LANGUAGE_MAP, getCognateBridgeTip } from "@/data/languages";
 import { speakPhrase } from "@/lib/speech";
 import { playTapSound } from "@/lib/feedback";
@@ -15,6 +15,7 @@ interface LanguageMatrixModalProps {
   targetLanguage: LanguageCode;
   selectedAccentId: string;
   voiceGender: VoiceGender;
+  speechSpeed: SpeechSpeed;
   onSelectVoiceGender: (g: VoiceGender) => void;
   onSelectNative: (code: LanguageCode) => void;
   onSelectTarget: (code: LanguageCode) => void;
@@ -28,6 +29,7 @@ export function LanguageMatrixModal({
   targetLanguage,
   selectedAccentId,
   voiceGender,
+  speechSpeed,
   onSelectVoiceGender,
   onSelectNative,
   onSelectTarget,
@@ -101,7 +103,7 @@ export function LanguageMatrixModal({
                   onClick={() => {
                     playTapSound();
                     onSelectTarget(lang.code);
-                    void speakPhrase({ text: lang.greeting, accent: lang.accents[0], gender: voiceGender });
+                    void speakPhrase({ text: lang.greeting, accent: lang.accents[0], gender: voiceGender, speed: speechSpeed });
                   }}
                   className={`btn-tactile flex items-center gap-2.5 rounded-2xl p-3 text-left transition ${
                     selected
@@ -140,7 +142,7 @@ export function LanguageMatrixModal({
                   onClick={() => {
                     playTapSound();
                     onSelectTarget(lang.code);
-                    void speakPhrase({ text: lang.greeting, accent: lang.accents[0], gender: voiceGender });
+                    void speakPhrase({ text: lang.greeting, accent: lang.accents[0], gender: voiceGender, speed: speechSpeed });
                   }}
                   className={`btn-tactile flex items-center gap-2 rounded-2xl p-3 text-left transition ${
                     selected
@@ -182,7 +184,7 @@ export function LanguageMatrixModal({
                   onClick={() => {
                     playTapSound();
                     onSelectAccent(acc.id);
-                    void speakPhrase({ text: activeTarget.greeting, accent: acc, gender: voiceGender });
+                    void speakPhrase({ text: activeTarget.greeting, accent: acc, gender: voiceGender, speed: speechSpeed });
                   }}
                   className={`btn-tactile inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold ${
                     isSelected
@@ -216,6 +218,7 @@ export function LanguageMatrixModal({
                         text: activeTarget.greeting,
                         accent: currentAccent,
                         gender: g,
+                        speed: speechSpeed,
                       });
                     }}
                     className={`rounded-full px-4 py-1.5 transition ${
