@@ -50,6 +50,7 @@ interface ConversationWorldsProps {
   register: RegisterMode;
   showBridge: boolean;
   geminiEnabled: boolean;
+  initialWorldIndex?: number;
   onMissionComplete: (world: ConversationWorld, spokenPhrase: string) => void;
 }
 
@@ -63,10 +64,11 @@ export function ConversationWorlds({
   register,
   showBridge,
   geminiEnabled,
+  initialWorldIndex = 0,
   onMissionComplete,
 }: ConversationWorldsProps) {
   const worlds = CONVERSATION_WORLDS[language.code];
-  const [activeWorldIdx, setActiveWorldIdx] = useState(0);
+  const [activeWorldIdx, setActiveWorldIdx] = useState(initialWorldIndex);
   const world = worlds[activeWorldIdx] ?? worlds[0];
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -97,8 +99,8 @@ export function ConversationWorlds({
   }, [messages, isSending, stampClaimed]);
 
   useEffect(() => {
-    setActiveWorldIdx(0);
-  }, [language.code]);
+    setActiveWorldIdx(initialWorldIndex);
+  }, [language.code, initialWorldIndex]);
 
   useEffect(() => {
     liveClientRef.current?.disconnect();

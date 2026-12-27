@@ -220,6 +220,7 @@ export interface LearnerProfile {
   streakDays: number;
   lastActiveDate: string;
   completedUnits: Record<string, boolean>; // `${lang}:${unitId}`
+  completedPathSteps?: Record<string, boolean>; // `${lang}:${stepId}`
   passportStamps: PassportStamp[];
   fsrsCards: Record<string, FSRSCardState>; // `${lang}:${itemId}`
   tracedGlyphs: Record<string, number>;
