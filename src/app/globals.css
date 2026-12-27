@@ -2,55 +2,183 @@
 
 :root {
   color-scheme: light dark;
-  --brand: #ff5a1f;
-  --brand-soft: light-dark(rgba(255, 90, 31, 0.1), rgba(255, 90, 31, 0.18));
-  --brand-ink: light-dark(#c2410c, #fdba74);
-  --semantic-success: light-dark(#15803d, #4ade80);
-  --semantic-success-bg: light-dark(rgba(22, 163, 74, 0.12), rgba(34, 197, 94, 0.18));
-  --semantic-success-ink: light-dark(#14532d, #bbf7d0);
-  --semantic-warn-bg: light-dark(rgba(217, 119, 6, 0.14), rgba(245, 158, 11, 0.2));
-  --semantic-warn-ink: light-dark(#78350f, #fde68a);
-  --semantic-info: light-dark(#0f766e, #5eead4);
 
-  /* Adult Mastery: Swiss 2.0 + Apple Fitness neutral surface hierarchy */
-  --surface-bg: light-dark(#f7f7f5, #0a0e17);
-  --surface-card: light-dark(#ffffff, #131926);
-  --surface-muted: light-dark(#f1f0ec, #1b2333);
-  --surface-glass: light-dark(rgba(255, 255, 255, 0.78), rgba(15, 21, 35, 0.78));
-  --text-main: light-dark(#111827, #f8fafc);
-  --text-subtle: light-dark(#525866, #94a3b8);
-  --border-soft: light-dark(rgba(15, 23, 42, 0.08), rgba(248, 250, 252, 0.1));
-  --shadow-card: light-dark(
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 1px 2px rgba(0, 0, 0, 0.35)
+  /* Raw Light / Dark Palette Tokens (with light-dark() progressive enhancement) */
+  --brand: #ff5a1f;
+  --brand-soft-light: rgba(255, 90, 31, 0.11);
+  --brand-soft-dark: rgba(255, 108, 55, 0.18);
+  --brand-ink-light: #c2410c;
+  --brand-ink-dark: #fdba74;
+
+  --surface-bg-light: #f6f3ee;
+  --surface-bg-dark: #070b15;
+  --surface-card-light: rgba(255, 255, 255, 0.78);
+  --surface-card-dark: rgba(15, 23, 40, 0.72);
+  --surface-card-solid-light: #ffffff;
+  --surface-card-solid-dark: #101728;
+  --surface-muted-light: rgba(241, 237, 230, 0.76);
+  --surface-muted-dark: rgba(27, 37, 58, 0.68);
+  --surface-glass-light: rgba(255, 252, 248, 0.74);
+  --surface-glass-dark: rgba(10, 15, 28, 0.72);
+
+  --text-main-light: #121826;
+  --text-main-dark: #f5f7fb;
+  --text-subtle-light: #4f586b;
+  --text-subtle-dark: #9aa7bd;
+  --border-soft-light: rgba(15, 23, 42, 0.085);
+  --border-soft-dark: rgba(226, 232, 240, 0.11);
+  --card-sheen-light: rgba(255, 255, 255, 0.85);
+  --card-sheen-dark: rgba(255, 255, 255, 0.07);
+
+  /* Atmospheric Sky & Aurora Orbs */
+  --sky-light: linear-gradient(145deg, #fff3e8 0%, #eef5ff 48%, #f4eeff 100%);
+  --sky-dark: linear-gradient(155deg, #060914 0%, #0b1428 52%, #130e29 100%);
+  --orb-1-light: rgba(255, 126, 71, 0.36);
+  --orb-1-dark: rgba(255, 96, 44, 0.32);
+  --orb-2-light: rgba(20, 184, 166, 0.28);
+  --orb-2-dark: rgba(20, 184, 166, 0.3);
+  --orb-3-light: rgba(129, 140, 248, 0.26);
+  --orb-3-dark: rgba(139, 92, 246, 0.3);
+  --mote-light: rgba(255, 132, 72, 0.52);
+  --mote-dark: rgba(254, 243, 199, 0.78);
+  --glyph-light: rgba(30, 41, 59, 0.068);
+  --glyph-dark: rgba(226, 232, 240, 0.08);
+
+  /* Fallbacks for browsers without light-dark() */
+  --brand-soft: var(--brand-soft-light);
+  --brand-ink: var(--brand-ink-light);
+  --semantic-success: #15803d;
+  --semantic-success-bg: rgba(22, 163, 74, 0.12);
+  --semantic-success-ink: #14532d;
+  --semantic-warn-bg: rgba(217, 119, 6, 0.14);
+  --semantic-warn-ink: #78350f;
+  --semantic-info: #0f766e;
+
+  --surface-bg: var(--surface-bg-light);
+  --surface-card: var(--surface-card-light);
+  --surface-card-solid: var(--surface-card-solid-light);
+  --surface-muted: var(--surface-muted-light);
+  --surface-glass: var(--surface-glass-light);
+  --text-main: var(--text-main-light);
+  --text-subtle: var(--text-subtle-light);
+  --border-soft: var(--border-soft-light);
+  --card-sheen: var(--card-sheen-light);
+  --ambient-sky: var(--sky-light);
+  --orb-1: var(--orb-1-light);
+  --orb-2: var(--orb-2-light);
+  --orb-3: var(--orb-3-light);
+  --mote-color: var(--mote-light);
+  --glyph-color: var(--glyph-light);
+
+  --shadow-card: 0 8px 28px -16px rgba(15, 23, 42, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-elevated: 0 18px 44px -16px rgba(15, 23, 42, 0.2);
+
+  /* Physics-based tactile spring easing (with cubic-bezier fallback below) */
+  --spring-ease: linear(
+    0,
+    0.012 1%,
+    0.052 2.2%,
+    0.205 5%,
+    0.72 13.5%,
+    0.945 19.5%,
+    1.032 26%,
+    1.045 31%,
+    1.018 43%,
+    0.996 58%,
+    1.002 78%,
+    1
   );
-  --shadow-elevated: light-dark(
-    0 12px 32px -12px rgba(15, 23, 42, 0.12),
-    0 16px 40px -12px rgba(0, 0, 0, 0.55)
-  );
+
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   accent-color: var(--brand);
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand-soft: var(--brand-soft-dark);
+    --brand-ink: var(--brand-ink-dark);
+    --semantic-success: #4ade80;
+    --semantic-success-bg: rgba(34, 197, 94, 0.18);
+    --semantic-success-ink: #bbf7d0;
+    --semantic-warn-bg: rgba(245, 158, 11, 0.2);
+    --semantic-warn-ink: #fde68a;
+    --semantic-info: #5eead4;
+
+    --surface-bg: var(--surface-bg-dark);
+    --surface-card: var(--surface-card-dark);
+    --surface-card-solid: var(--surface-card-solid-dark);
+    --surface-muted: var(--surface-muted-dark);
+    --surface-glass: var(--surface-glass-dark);
+    --text-main: var(--text-main-dark);
+    --text-subtle: var(--text-subtle-dark);
+    --border-soft: var(--border-soft-dark);
+    --card-sheen: var(--card-sheen-dark);
+    --ambient-sky: var(--sky-dark);
+    --orb-1: var(--orb-1-dark);
+    --orb-2: var(--orb-2-dark);
+    --orb-3: var(--orb-3-dark);
+    --mote-color: var(--mote-dark);
+    --glyph-color: var(--glyph-dark);
+
+    --shadow-card: 0 12px 32px -18px rgba(0, 0, 0, 0.65),
+      0 1px 2px rgba(0, 0, 0, 0.45);
+    --shadow-elevated: 0 24px 56px -18px rgba(0, 0, 0, 0.75);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --brand-soft: light-dark(var(--brand-soft-light), var(--brand-soft-dark));
+    --brand-ink: light-dark(var(--brand-ink-light), var(--brand-ink-dark));
+    --semantic-success: light-dark(#15803d, #4ade80);
+    --semantic-success-bg: light-dark(rgba(22, 163, 74, 0.12), rgba(34, 197, 94, 0.18));
+    --semantic-success-ink: light-dark(#14532d, #bbf7d0);
+    --semantic-warn-bg: light-dark(rgba(217, 119, 6, 0.14), rgba(245, 158, 11, 0.2));
+    --semantic-warn-ink: light-dark(#78350f, #fde68a);
+    --semantic-info: light-dark(#0f766e, #5eead4);
+
+    --surface-bg: light-dark(var(--surface-bg-light), var(--surface-bg-dark));
+    --surface-card: light-dark(var(--surface-card-light), var(--surface-card-dark));
+    --surface-card-solid: light-dark(var(--surface-card-solid-light), var(--surface-card-solid-dark));
+    --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+    --surface-glass: light-dark(var(--surface-glass-light), var(--surface-glass-dark));
+    --text-main: light-dark(var(--text-main-light), var(--text-main-dark));
+    --text-subtle: light-dark(var(--text-subtle-light), var(--text-subtle-dark));
+    --border-soft: light-dark(var(--border-soft-light), var(--border-soft-dark));
+    --card-sheen: light-dark(var(--card-sheen-light), var(--card-sheen-dark));
+    --orb-1: light-dark(var(--orb-1-light), var(--orb-1-dark));
+    --orb-2: light-dark(var(--orb-2-light), var(--orb-2-dark));
+    --orb-3: light-dark(var(--orb-3-light), var(--orb-3-dark));
+    --mote-color: light-dark(var(--mote-light), var(--mote-dark));
+    --glyph-color: light-dark(var(--glyph-light), var(--glyph-dark));
+  }
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
+  --ambient-sky: var(--sky-light);
+  --shadow-card: 0 8px 28px -16px rgba(15, 23, 42, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-elevated: 0 18px 44px -16px rgba(15, 23, 42, 0.2);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --ambient-sky: var(--sky-dark);
+  --shadow-card: 0 12px 32px -18px rgba(0, 0, 0, 0.65),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-elevated: 0 24px 56px -18px rgba(0, 0, 0, 0.75);
 }
 
-/* Kid Explorer Mode: warm sunlit paper + expressive rounded display typography */
+/* Kid Explorer Mode: playful rounded display type & extra-warm sunlit sky (supports Dark Mode too!) */
 :root[data-learner-mode="kid"] {
-  color-scheme: light;
-  --surface-bg: #fffcf7;
-  --surface-card: #ffffff;
-  --surface-muted: #f7f2e9;
-  --surface-glass: rgba(255, 252, 247, 0.84);
-  --text-main: #18181b;
-  --text-subtle: #52525b;
-  --border-soft: rgba(120, 82, 42, 0.11);
   --font-display: "Fredoka", "Plus Jakarta Sans", -apple-system, sans-serif;
+  --sky-light: linear-gradient(145deg, #fff5eb 0%, #fef3e8 42%, #eef7ff 100%);
+  --sky-dark: linear-gradient(155deg, #0b1024 0%, #141233 50%, #0c1b2e 100%);
+  --orb-1-light: rgba(255, 126, 71, 0.3);
+  --orb-2-light: rgba(56, 189, 248, 0.24);
+  --orb-3-light: rgba(244, 114, 182, 0.2);
 }
 
 html,
@@ -69,11 +197,172 @@ body {
   font-family: var(--font-display);
 }
 
-/* Crisp hairline Bento card (typography & spacing over heavy decoration) */
+/* ===== SOOTHING ANIMATED ATMOSPHERIC BACKDROP ===== */
+.lingolo-backdrop {
+  background: var(--ambient-sky);
+  transition: background 500ms ease;
+}
+
+@keyframes auroraDriftA {
+  0% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(8%, 6%, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(-4%, 10%, 0) scale(0.96);
+  }
+}
+
+@keyframes auroraDriftB {
+  0% {
+    transform: translate3d(6%, -6%, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-9%, 8%, 0) scale(0.94);
+  }
+  100% {
+    transform: translate3d(5%, 3%, 0) scale(1.1);
+  }
+}
+
+@keyframes auroraDriftC {
+  0% {
+    transform: translate3d(-4%, 6%, 0) scale(0.98);
+  }
+  50% {
+    transform: translate3d(7%, -7%, 0) scale(1.14);
+  }
+  100% {
+    transform: translate3d(-6%, -2%, 0) scale(1.02);
+  }
+}
+
+@keyframes moteTwinkle {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: translate3d(0, 0, 0) scale(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(0, -14px, 0) scale(1.25);
+  }
+}
+
+@keyframes glyphFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(8px, -18px, 0) rotate(4deg);
+  }
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(78px);
+  will-change: transform;
+}
+
+.ambient-orb-1 {
+  top: -14%;
+  left: -10%;
+  width: min(56vw, 44rem);
+  height: min(56vw, 44rem);
+  background: radial-gradient(
+    circle at 40% 40%,
+    var(--orb-1) 0%,
+    color-mix(in srgb, var(--lang-glow, #ff5a1f) 16%, transparent) 46%,
+    transparent 74%
+  );
+  animation: auroraDriftA 26s ease-in-out infinite alternate;
+}
+
+.ambient-orb-2 {
+  top: 4%;
+  right: -12%;
+  width: min(52vw, 40rem);
+  height: min(52vw, 40rem);
+  background: radial-gradient(
+    circle at 55% 45%,
+    var(--orb-2) 0%,
+    transparent 72%
+  );
+  animation: auroraDriftB 31s ease-in-out infinite alternate;
+}
+
+.ambient-orb-3 {
+  bottom: -18%;
+  left: 24%;
+  width: min(60vw, 48rem);
+  height: min(46vw, 34rem);
+  background: radial-gradient(
+    circle at 50% 50%,
+    var(--orb-3) 0%,
+    transparent 74%
+  );
+  animation: auroraDriftC 28s ease-in-out infinite alternate;
+}
+
+.ambient-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 85% 65% at 50% 0%,
+    transparent 0%,
+    light-dark(rgba(255, 252, 248, 0.25), rgba(4, 7, 15, 0.36)) 100%
+  );
+}
+
+.ambient-mote {
+  position: absolute;
+  border-radius: 9999px;
+  background-color: var(--mote-color);
+  box-shadow: 0 0 14px 2px var(--mote-color);
+  animation: moteTwinkle 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ambient-glyph {
+  position: absolute;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--glyph-color);
+  animation: glyphFloat 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* ===== FROSTED ATMOSPHERIC GLASS CARDS ===== */
 .lingolo-card {
   background-color: var(--surface-card);
   border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-card);
+  box-shadow: inset 0 1px 0 var(--card-sheen), var(--shadow-card);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+.lingolo-hero-card {
+  background: linear-gradient(
+    135deg,
+    var(--surface-card) 0%,
+    color-mix(in srgb, var(--surface-card) 86%, var(--brand-soft)) 100%
+  );
+  border: 1px solid var(--border-soft);
+  box-shadow: inset 0 1px 0 var(--card-sheen), var(--shadow-elevated);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
 }
 
 .lingolo-muted {
@@ -82,38 +371,45 @@ body {
 
 .lingolo-glass {
   background-color: var(--surface-glass);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(185%) blur(22px);
+  -webkit-backdrop-filter: saturate(185%) blur(22px);
 }
 
-/* Tactile spring micro-interaction (fast 180ms settle, zero lag) */
+/* Tactile spring micro-interaction (with cubic-bezier fallback) */
 .btn-tactile {
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
     background-color 160ms ease,
     border-color 160ms ease;
 }
 
+@supports (transition-timing-function: linear(0, 1)) {
+  .btn-tactile {
+    transition-timing-function: var(--spring-ease), ease, ease, ease;
+  }
+}
+
 .btn-tactile:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
 }
 
 .btn-tactile:active:not(:disabled) {
   transform: translateY(1px) scale(0.985);
 }
 
-/* Primary expressive CTA button with crisp tactile bottom lip */
+/* Primary expressive CTA button with warm glow & tactile bottom lip */
 .btn-primary {
-  background-color: var(--brand);
+  background: linear-gradient(180deg, #ff6a33 0%, var(--brand) 100%);
   color: #ffffff;
-  box-shadow: 0 3px 0 #c93d0b, 0 8px 20px -8px rgba(255, 90, 31, 0.5);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+  box-shadow: 0 3px 0 #c93d0b, 0 10px 26px -8px rgba(255, 90, 31, 0.55);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
     filter 140ms ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.04);
+  filter: brightness(1.05);
+  transform: translateY(-1px);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -152,7 +448,7 @@ select:focus-visible {
 
 /* Native <dialog> with @starting-style top-layer spring animations & mobile bottom-sheet ergonomics */
 dialog.lingolo-dialog {
-  background-color: var(--surface-card);
+  background-color: var(--surface-card-solid);
   color: var(--text-main);
   border: 1px solid var(--border-soft);
   padding: 0;
@@ -191,8 +487,8 @@ dialog.lingolo-dialog::backdrop {
 }
 
 dialog.lingolo-dialog[open]::backdrop {
-  background-color: rgba(9, 13, 22, 0.48);
-  backdrop-filter: blur(8px);
+  background-color: rgba(9, 13, 22, 0.54);
+  backdrop-filter: blur(10px);
 }
 
 @starting-style {
@@ -259,7 +555,7 @@ dialog.lingolo-dialog[open]::backdrop {
   animation: panelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Native accessibility: respect reduced motion preference */
+/* Native accessibility: freeze ambient motion under reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -267,6 +563,12 @@ dialog.lingolo-dialog[open]::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.08s !important;
+  }
+
+  .ambient-orb,
+  .ambient-mote,
+  .ambient-glyph {
+    animation: none !important;
   }
 
   dialog.lingolo-dialog {

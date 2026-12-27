@@ -72,9 +72,16 @@ export function StudyPathView({
   return (
     <div className="space-y-6 animate-panel-in">
       {/* ===== 1. UP NEXT GUIDED HERO CARD ===== */}
-      <div className="lingolo-card relative overflow-hidden rounded-3xl p-6 sm:p-8">
+      <div className="lingolo-hero-card relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div
-          className="absolute inset-x-0 top-0 h-1"
+          className="absolute inset-x-0 top-0 h-1.5"
+          style={{
+            background: `linear-gradient(90deg, ${targetMeta.accentColor}, var(--brand), #14b8a6)`,
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full opacity-20 blur-3xl"
           style={{ backgroundColor: targetMeta.accentColor }}
         />
 

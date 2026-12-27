@@ -15,7 +15,6 @@ import {
   Users,
   Sun,
   Moon,
-  Monitor,
   Layers,
   CheckCircle2,
 } from "lucide-react";
@@ -37,6 +36,7 @@ import {
   setSoundEffectsEnabled,
 } from "@/lib/feedback";
 import { ModalDialog } from "./ModalDialog";
+import { AmbientBackdrop } from "./AmbientBackdrop";
 import { StudyPathView } from "./StudyPathView";
 import { LessonPlayer } from "./LessonPlayer";
 import { ScriptStudio } from "./ScriptStudio";
@@ -60,6 +60,7 @@ export function LingoloApp() {
   const [langModalOpen, setLangModalOpen] = useState(false);
   const [parentModalOpen, setParentModalOpen] = useState(false);
   const [themePref, setThemePref] = useState<ThemePreference>("system");
+  const [resolvedDark, setResolvedDark] = useState(false);
   const [sfxOn, setSfxOn] = useState(true);
   const [geminiEnabled, setGeminiEnabled] = useState(false);
   const [ttsEngine, setTtsEngine] = useState<string>("browser-ranked");
@@ -68,6 +69,16 @@ export function LingoloApp() {
     const loaded = loadProfiles();
     setProfiles(loaded.profiles);
     setActiveId(loaded.activeId);
+
+    try {
+      const saved = localStorage.getItem("lingolo_color_scheme");
+      if (saved === "light" || saved === "dark") {
+        setThemePref(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     setHydrated(true);
 
     fetch("/api/health")
@@ -85,14 +96,27 @@ export function LingoloApp() {
   useEffect(() => {
     if (!activeProfile) return;
     document.documentElement.dataset.learnerMode = activeProfile.mode;
-    if (activeProfile.mode === "kid") {
-      document.documentElement.dataset.theme = "light";
-    } else if (themePref === "system") {
-      delete document.documentElement.dataset.theme;
-    } else {
-      document.documentElement.dataset.theme = themePref;
-    }
-  }, [activeProfile, themePref]);
+  }, [activeProfile]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const isDark =
+        themePref === "dark" || (themePref === "system" && mq.matches);
+      setResolvedDark(isDark);
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (themePref === "system") {
+        delete document.documentElement.dataset.theme;
+        meta?.setAttribute("content", "light dark");
+      } else {
+        document.documentElement.dataset.theme = themePref;
+        meta?.setAttribute("content", themePref);
+      }
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [themePref]);
 
   function commitProfiles(nextProfiles: LearnerProfile[], nextActiveId: string) {
     setProfiles(nextProfiles);
@@ -108,11 +132,15 @@ export function LingoloApp() {
     commitProfiles(next, activeProfile.id);
   }
 
-  function cycleTheme() {
+  function toggleTheme() {
     playTapSound();
-    setThemePref((prev) =>
-      prev === "system" ? "dark" : prev === "dark" ? "light" : "system"
-    );
+    const next: ThemePreference = resolvedDark ? "light" : "dark";
+    setThemePref(next);
+    try {
+      localStorage.setItem("lingolo_color_scheme", next);
+    } catch {
+      // ignore
+    }
   }
 
   if (!hydrated || !activeProfile) {
@@ -348,7 +376,8 @@ export function LingoloApp() {
   ];
 
   return (
-    <div className="min-h-dvh pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
+    <div className="relative isolate min-h-dvh pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
+      <AmbientBackdrop accentColor={targetMeta.accentColor} />
       {/* ===== LIQUID GLASS TOP HEADER ===== */}
       <header
         className="lingolo-glass sticky top-0 z-30 border-b"
@@ -435,23 +464,28 @@ export function LingoloApp() {
               )}
             </button>
 
-            {activeProfile.mode === "adult" && (
-              <button
-                type="button"
-                onClick={cycleTheme}
-                aria-label={`Theme: ${themePref}`}
-                title={`Theme: ${themePref}`}
-                className="btn-tactile lingolo-card rounded-full p-2"
-              >
-                {themePref === "dark" ? (
-                  <Moon className="h-4 w-4 opacity-80" />
-                ) : themePref === "light" ? (
-                  <Sun className="h-4 w-4 opacity-80" />
-                ) : (
-                  <Monitor className="h-4 w-4 opacity-80" />
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode"
+              }
+              title={
+                resolvedDark
+                  ? "Dark Aurora · Switch to Light Dawn"
+                  : "Light Dawn · Switch to Dark Aurora"
+              }
+              className="btn-tactile lingolo-card inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-bold"
+            >
+              {resolvedDark ? (
+                <Sun className="h-4 w-4 text-amber-300" />
+              ) : (
+                <Moon className="h-4 w-4 text-indigo-500" />
+              )}
+              <span className="hidden xl:inline">
+                {resolvedDark ? "Light" : "Dark"}
+              </span>
+            </button>
 
             <button
               type="button"
