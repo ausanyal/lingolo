@@ -380,7 +380,7 @@ export function LingoloApp() {
 
   return (
     <div className="relative isolate min-h-dvh pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
-      <AmbientBackdrop accentColor={targetMeta.accentColor} />
+      <AmbientBackdrop accentColor={targetMeta.accentColor} isDark={resolvedDark} />
       {/* ===== LIQUID GLASS TOP HEADER ===== */}
       <header
         className="lingolo-glass sticky top-0 z-30 border-b"
