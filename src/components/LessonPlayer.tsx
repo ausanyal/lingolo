@@ -60,6 +60,25 @@ interface LessonPlayerProps {
 
 type Stage = "discover" | "listen" | "speak" | "build" | "celebrate";
 
+function fisherYates<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function shuffleDeranged<T>(arr: T[], getKey: (x: T) => string): T[] {
+  if (arr.length <= 1) return [...arr];
+  const orig = arr.map(getKey).join("|");
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const candidate = fisherYates(arr);
+    if (candidate.map(getKey).join("|") !== orig) return candidate;
+  }
+  return [...arr.slice(1), arr[0]];
+}
+
 export function LessonPlayer({
   unit,
   items,
@@ -85,12 +104,19 @@ export function LessonPlayer({
   });
   const [isSpeakingAudio, setIsSpeakingAudio] = useState(false);
 
-  // Stage 2: Listen & Pick in Context
+  // Stage 2: Listen & Pick in Context (randomized question order + reshuffled cards per question!)
+  const [listenQueue, setListenQueue] = useState<VocabItem[]>(() => fisherYates(items));
+  const [listenCardOptions, setListenCardOptions] = useState<VocabItem[]>(() =>
+    fisherYates(items)
+  );
   const [listenIndex, setListenIndex] = useState(0);
   const [listenPickedId, setListenPickedId] = useState<string | null>(null);
   const [listenFeedback, setListenFeedback] = useState<"idle" | "correct" | "try">("idle");
 
-  // Stage 3: Speak-Aloud Pronunciation Coach
+  // Stage 3: Speak-Aloud Pronunciation Coach (randomized subset)
+  const [speakQueue, setSpeakQueue] = useState<VocabItem[]>(() =>
+    fisherYates(items).slice(0, Math.min(2, items.length))
+  );
   const [speakIndex, setSpeakIndex] = useState(0);
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [listenHandle, setListenHandle] = useState<SpeechListenHandle | null>(null);
@@ -102,8 +128,10 @@ export function LessonPlayer({
   } | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
 
-  // Stage 4: Active Sentence Builder
-  const builderItem = items[1] ?? items[0];
+  // Stage 4: Active Sentence Builder (randomized target + true Fisher-Yates tile shuffle)
+  const [builderItem, setBuilderItem] = useState<VocabItem>(
+    () => items[Math.floor(Math.random() * items.length)] ?? items[0]
+  );
   const builderVariant = builderItem[register];
   const sentenceTokens = useMemo(() => {
     const raw = builderVariant.sentence.split(/\s+/).filter(Boolean);
@@ -119,9 +147,8 @@ export function LessonPlayer({
   }, [builderVariant.sentence]);
 
   const shuffledTokens = useMemo(() => {
-    return sentenceTokens
-      .map((t, idx) => ({ id: `${idx}-${t}`, text: t }))
-      .sort((a, b) => a.text.localeCompare(b.text));
+    const tagged = sentenceTokens.map((t, idx) => ({ id: `${idx}-${t}`, text: t }));
+    return shuffleDeranged(tagged, (x) => x.text);
   }, [sentenceTokens]);
 
   const [pickedTokenIds, setPickedTokenIds] = useState<string[]>([]);
@@ -167,8 +194,11 @@ export function LessonPlayer({
     if (idx >= 0) handleSelectDiscovery(idx);
   }
 
+  const currentListenTarget = listenQueue[listenIndex] ?? items[0];
+  const currentSpeakTarget = speakQueue[speakIndex] ?? items[0];
+
   function handleListenChoice(item: VocabItem) {
-    const target = items[listenIndex];
+    const target = currentListenTarget;
     setListenPickedId(item.id);
     if (item.id === target.id) {
       playCorrectChime();
@@ -183,7 +213,25 @@ export function LessonPlayer({
     }
   }
 
-  // Keyboard shortcuts: 1-4 select cards, R replays audio, Enter advances
+  function advanceListenStage() {
+    if (listenIndex + 1 < listenQueue.length) {
+      const next = listenIndex + 1;
+      setListenIndex(next);
+      setListenCardOptions(fisherYates(items));
+      setListenFeedback("idle");
+      setListenPickedId(null);
+      void playAudio(listenQueue[next][register].sentence);
+    } else {
+      const freshSpeak = fisherYates(items).slice(0, Math.min(2, items.length));
+      setSpeakQueue(freshSpeak);
+      setStage("speak");
+      setSpeakIndex(0);
+      setCoachFeedback(null);
+      setSpokenText("");
+    }
+  }
+
+  // Keyboard shortcuts: 1-4 select displayed cards, R replays audio, Enter advances
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (
@@ -194,29 +242,21 @@ export function LessonPlayer({
       }
       if (["1", "2", "3", "4"].includes(e.key)) {
         const idx = Number(e.key) - 1;
-        if (idx >= items.length) return;
-        if (stage === "discover") {
+        if (stage === "discover" && idx < items.length) {
           handleSelectDiscovery(idx);
-        } else if (stage === "listen" && listenFeedback !== "correct") {
-          handleListenChoice(items[idx]);
+        } else if (
+          stage === "listen" &&
+          listenFeedback !== "correct" &&
+          idx < listenCardOptions.length
+        ) {
+          handleListenChoice(listenCardOptions[idx]);
         }
       } else if (e.key.toLowerCase() === "r") {
         if (stage === "discover") void playAudio(activeVariant.text);
-        else if (stage === "listen") void playAudio(items[listenIndex][register].sentence);
-        else if (stage === "speak") void playAudio(items[speakIndex][register].text);
+        else if (stage === "listen") void playAudio(currentListenTarget[register].sentence);
+        else if (stage === "speak") void playAudio(currentSpeakTarget[register].text);
       } else if (e.key === "Enter" && stage === "listen" && listenFeedback === "correct") {
-        if (listenIndex + 1 < items.length) {
-          const next = listenIndex + 1;
-          setListenIndex(next);
-          setListenFeedback("idle");
-          setListenPickedId(null);
-          void playAudio(items[next][register].sentence);
-        } else {
-          setStage("speak");
-          setSpeakIndex(0);
-          setCoachFeedback(null);
-          setSpokenText("");
-        }
+        advanceListenStage();
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -224,7 +264,7 @@ export function LessonPlayer({
   });
 
   async function evaluateSpoken(transcript: string) {
-    const target = items[speakIndex];
+    const target = currentSpeakTarget;
     setIsEvaluating(true);
     try {
       const res = await fetch("/api/tutor", {
@@ -266,7 +306,7 @@ export function LessonPlayer({
       return;
     }
 
-    const target = items[speakIndex];
+    const target = currentSpeakTarget;
     setSpokenText("");
     setCoachFeedback(null);
 
@@ -599,11 +639,14 @@ export function LessonPlayer({
               type="button"
               onClick={() => {
                 playTapSound();
+                const freshQueue = fisherYates(items);
+                setListenQueue(freshQueue);
+                setListenCardOptions(fisherYates(items));
                 setStage("listen");
                 setListenIndex(0);
                 setListenFeedback("idle");
                 setListenPickedId(null);
-                void playAudio(items[0][register].sentence);
+                void playAudio(freshQueue[0][register].sentence);
               }}
               className="btn-primary inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold"
             >
@@ -629,7 +672,7 @@ export function LessonPlayer({
             <div className="mt-4 flex justify-center gap-2.5">
               <button
                 type="button"
-                onClick={() => playAudio(items[listenIndex][register].sentence, false)}
+                onClick={() => playAudio(currentListenTarget[register].sentence, false)}
                 className="btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold"
               >
                 <Volume2 className="h-4 w-4" />
@@ -637,7 +680,7 @@ export function LessonPlayer({
               </button>
               <button
                 type="button"
-                onClick={() => playAudio(items[listenIndex][register].text, true)}
+                onClick={() => playAudio(currentListenTarget[register].text, true)}
                 className="btn-tactile inline-flex items-center gap-1.5 rounded-2xl lingolo-muted px-4 py-3 text-sm font-bold"
               >
                 <Turtle className="h-4 w-4 opacity-75" />
@@ -646,13 +689,13 @@ export function LessonPlayer({
             </div>
             {showBridge && (
               <p className="mt-3 text-sm font-semibold opacity-75">
-                “{items[listenIndex][register].sentence}”
+                “{currentListenTarget[register].sentence}”
               </p>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {items.map((item, idx) => {
+            {listenCardOptions.map((item, idx) => {
               const isCorrectChoice =
                 listenPickedId === item.id && listenFeedback === "correct";
               const isWrongChoice =
@@ -689,22 +732,28 @@ export function LessonPlayer({
 
           {listenFeedback !== "idle" && (
             <div
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ${
-                listenFeedback === "correct"
-                  ? "bg-emerald-500/12 text-emerald-900 dark:text-emerald-200"
-                  : "bg-amber-500/12 text-amber-900 dark:text-amber-200"
-              }`}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+              style={{
+                backgroundColor:
+                  listenFeedback === "correct"
+                    ? "var(--semantic-success-bg)"
+                    : "var(--semantic-warn-bg)",
+                color:
+                  listenFeedback === "correct"
+                    ? "var(--semantic-success-ink)"
+                    : "var(--semantic-warn-ink)",
+              }}
             >
               <div className="flex items-center gap-2 text-sm font-bold">
                 {listenFeedback === "correct" ? (
                   <>
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                    Spot on! “{items[listenIndex][register].text}” ={" "}
-                    {items[listenIndex].englishMeaning}
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
+                    Spot on! “{currentListenTarget[register].text}” ={" "}
+                    {currentListenTarget.englishMeaning}
                   </>
                 ) : (
                   <>
-                    <Info className="h-5 w-5 text-amber-600" />
+                    <Info className="h-5 w-5 shrink-0 text-amber-500" />
                     Close — replay and try again (zero hearts lost).
                   </>
                 )}
@@ -714,22 +763,11 @@ export function LessonPlayer({
                   type="button"
                   onClick={() => {
                     playTapSound();
-                    if (listenIndex + 1 < items.length) {
-                      const next = listenIndex + 1;
-                      setListenIndex(next);
-                      setListenFeedback("idle");
-                      setListenPickedId(null);
-                      void playAudio(items[next][register].sentence);
-                    } else {
-                      setStage("speak");
-                      setSpeakIndex(0);
-                      setCoachFeedback(null);
-                      setSpokenText("");
-                    }
+                    advanceListenStage();
                   }}
                   className="btn-tactile inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white"
                 >
-                  {listenIndex + 1 < items.length ? "Continue" : "Speak Aloud"}{" "}
+                  {listenIndex + 1 < listenQueue.length ? "Continue" : "Speak Aloud"}{" "}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               )}
@@ -749,27 +787,27 @@ export function LessonPlayer({
               Pronunciation Coach · {speakIndex + 1} of {Math.min(2, items.length)}
             </div>
             <div className="mt-4 flex justify-center">
-              <ConceptIllustration visualKey={items[speakIndex].visualKey} size="md" />
+              <ConceptIllustration visualKey={currentSpeakTarget.visualKey} size="md" />
             </div>
             <div className="font-display mt-3 text-3xl font-bold tracking-tight">
-              {items[speakIndex][register].text}
+              {currentSpeakTarget[register].text}
             </div>
             {showBridge && (
               <div
                 className="mt-1 text-base font-semibold"
                 style={{ color: "var(--semantic-info)" }}
               >
-                {items[speakIndex][register].romanization}
+                {currentSpeakTarget[register].romanization}
               </div>
             )}
             <p className="mt-1 text-xs" style={{ color: "var(--text-subtle)" }}>
-              {items[speakIndex].englishMeaning}
+              {currentSpeakTarget.englishMeaning}
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={() => playAudio(items[speakIndex][register].text, false)}
+                onClick={() => playAudio(currentSpeakTarget[register].text, false)}
                 className="btn-tactile inline-flex items-center gap-2 rounded-2xl lingolo-muted px-4 py-3 text-sm font-bold"
               >
                 <Volume2 className="h-4 w-4" />
@@ -843,7 +881,7 @@ export function LessonPlayer({
           </div>
 
           <div className="flex justify-end">
-            {speakIndex + 1 < Math.min(2, items.length) ? (
+            {speakIndex + 1 < speakQueue.length ? (
               <button
                 type="button"
                 onClick={() => {
@@ -861,6 +899,9 @@ export function LessonPlayer({
                 type="button"
                 onClick={() => {
                   playTapSound();
+                  setBuilderItem(
+                    items[Math.floor(Math.random() * items.length)] ?? items[0]
+                  );
                   setStage("build");
                   setPickedTokenIds([]);
                   setBuilderStatus("idle");
@@ -963,7 +1004,13 @@ export function LessonPlayer({
           </div>
 
           {builderStatus === "retry" && (
-            <div className="flex items-center justify-between rounded-2xl bg-amber-500/12 p-4 text-sm font-semibold text-amber-900 dark:text-amber-200">
+            <div
+              className="flex items-center justify-between rounded-2xl p-4 text-sm font-semibold"
+              style={{
+                backgroundColor: "var(--semantic-warn-bg)",
+                color: "var(--semantic-warn-ink)",
+              }}
+            >
               <span>Not quite that order — listen once more and rearrange.</span>
               <button
                 type="button"
@@ -980,9 +1027,15 @@ export function LessonPlayer({
           )}
 
           {builderStatus === "correct" ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-500/12 p-4 text-emerald-900 dark:text-emerald-200">
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+              style={{
+                backgroundColor: "var(--semantic-success-bg)",
+                color: "var(--semantic-success-ink)",
+              }}
+            >
               <div className="flex items-center gap-2 text-sm font-bold">
-                <Sparkles className="h-5 w-5 text-emerald-600" />
+                <Sparkles className="h-5 w-5 shrink-0 text-emerald-500" />
                 {builderVariant.sentence}
               </div>
               <button

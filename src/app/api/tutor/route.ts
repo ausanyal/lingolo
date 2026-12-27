@@ -262,8 +262,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const items = CURRICULUM_BY_LANGUAGE[targetMeta.code];
+    const items = [...CURRICULUM_BY_LANGUAGE[targetMeta.code]];
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
     const picked = items.slice(0, 4);
+    const answerItem = picked[Math.floor(Math.random() * 3)];
+    const optionItems = picked.slice(0, 3);
+    for (let i = optionItems.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [optionItems[i], optionItems[j]] = [optionItems[j], optionItems[i]];
+    }
+    const correctIndex = optionItems.findIndex((o) => o.id === answerItem.id);
     return NextResponse.json({
       aiPowered: false,
       title: `A Sunny Morning in ${targetMeta.accents[0].city}`,
@@ -272,13 +283,11 @@ export async function POST(req: NextRequest) {
         romanization: item[body.register].sentenceRomanization,
         gloss: item[body.register].sentenceGloss,
       })),
-      question: `Which word did you hear for "${picked[0].englishMeaning}"?`,
-      options: [
-        `${picked[0][body.register].text} (${picked[0][body.register].romanization})`,
-        `${picked[1][body.register].text} (${picked[1][body.register].romanization})`,
-        `${picked[2][body.register].text} (${picked[2][body.register].romanization})`,
-      ],
-      correctIndex: 0,
+      question: `Which word did you hear for "${answerItem.englishMeaning}"?`,
+      options: optionItems.map(
+        (item) => `${item[body.register].text} (${item[body.register].romanization})`
+      ),
+      correctIndex: correctIndex >= 0 ? correctIndex : 0,
     });
   }
 
