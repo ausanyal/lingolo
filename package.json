@@ -1,0 +1,27 @@
+{
+  "name": "lingolo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Best-in-class AI-native language immersion app across 13 global & Indian languages",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lucide-react": "0.525.0",
+    "next": "14.2.30",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.9",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "4.1.9",
+    "typescript": "^5.8.0"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Lingolo — World-Class Language Immersion",
+  "short_name": "Lingolo",
+  "description": "Best-in-class AI-native language immersion for kids & adults across 13 global and Indian languages: real voice worlds, script studio, FSRS memory science, and regional accents.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFBF5",
+  "theme_color": "#FF6B35",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

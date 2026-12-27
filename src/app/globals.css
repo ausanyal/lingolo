@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --brand: #ff6b35;
+  --brand-2: #2ec4b6;
+  --surface-bg: light-dark(#fffbf5, #0f172a);
+  --surface-card: light-dark(#ffffff, #1e293b);
+  --surface-muted: light-dark(#f8f2e9, #263349);
+  --text-main: light-dark(#1e293b, #f8fafc);
+  --text-subtle: light-dark(#475569, #cbd5e1);
+  --border-soft: light-dark(#eadfd1, #334155);
+  accent-color: var(--brand);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Kid Explorer Mode always prefers warm sunlit readability */
+:root[data-learner-mode="kid"] {
+  color-scheme: light;
+  --surface-bg: #fff9ef;
+  --surface-card: #ffffff;
+  --surface-muted: #fff1dc;
+  --text-main: #1e293b;
+  --text-subtle: #475569;
+  --border-soft: #f5dec2;
+}
+
+html,
+body {
+  background-color: var(--surface-bg);
+  color: var(--text-main);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Kannada",
+    "Noto Sans Malayalam", "Noto Sans Telugu", "Noto Sans Gurmukhi",
+    "Noto Sans Gujarati", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lingolo-card {
+  background-color: var(--surface-card);
+  border: 1.5px solid var(--border-soft);
+}
+
+.lingolo-muted {
+  background-color: var(--surface-muted);
+}
+
+/* Tactile 3D push button feel */
+.btn-tactile {
+  transition: transform 110ms ease, box-shadow 110ms ease, filter 110ms ease;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.16);
+}
+.btn-tactile:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.16);
+}
+
+/* Native <dialog> backdrop styling */
+dialog.lingolo-dialog {
+  background-color: var(--surface-card);
+  color: var(--text-main);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 1.5rem;
+  padding: 0;
+  max-width: min(92vw, 46rem);
+  width: 100%;
+  max-height: 90dvh;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  margin: auto;
+}
+
+dialog.lingolo-dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+@keyframes pulseWave {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.wave-bar {
+  animation: pulseWave 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}

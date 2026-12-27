@@ -1,0 +1,48 @@
+import { LessonUnit } from "@/types/lingolo";
+
+export const LESSON_UNITS: LessonUnit[] = [
+  {
+    id: "unit-1",
+    number: 1,
+    title: "Warm Hellos & First Friends",
+    kidTitle: "Make a New Friend!",
+    subtitle: "Natural greetings, warmth, and introducing yourself like a local",
+    sceneTheme: "plaza",
+    passportStampTitle: "Friendly Greeter",
+    passportStampEmoji: "🤝",
+    itemIds: ["hello", "thank_you", "how_are_you", "my_name_is"],
+  },
+  {
+    id: "unit-2",
+    number: 2,
+    title: "Say Where Your Things Are",
+    kidTitle: "Treasure Hunt Around the Room!",
+    subtitle: "Interactive room scene: find your wallet, suitcase, clothes & keys — no flashcards!",
+    sceneTheme: "bedroom",
+    passportStampTitle: "Room Explorer",
+    passportStampEmoji: "🎒",
+    itemIds: ["wallet", "suitcase", "dress", "keys"],
+  },
+  {
+    id: "unit-3",
+    number: 3,
+    title: "Street Food, Café & Yummy Treats",
+    kidTitle: "Café & Snack Shop Adventure!",
+    subtitle: "Order drinks & snacks naturally with everyday vs. polite phrasing",
+    sceneTheme: "cafe",
+    passportStampTitle: "Snack Connoisseur",
+    passportStampEmoji: "🥐",
+    itemIds: ["water", "tea_coffee", "delicious", "how_much"],
+  },
+  {
+    id: "unit-4",
+    number: 4,
+    title: "Getting Around & Real Adventures",
+    kidTitle: "City Adventure Navigator!",
+    subtitle: "Ask directions, express excitement, and move confidently through town",
+    sceneTheme: "adventure",
+    passportStampTitle: "World Navigator",
+    passportStampEmoji: "🧭",
+    itemIds: ["where_is", "excuse_me", "i_love_this", "lets_go"],
+  },
+];
